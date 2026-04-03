@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Platformă Medicină Dentară</title>
+    <style>
+        :root { --primary: #00a99d; --bg: #f4f7f6; --text: #333; --sidebar-bg: #2c3e50; --sidebar-hover: #34495e; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); color: var(--text); margin: 0; height: 100vh; overflow: hidden; }
+        
+        /* Lăcatul */
+        #auth-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .auth-box { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.1); width: 350px; max-width: 90%; text-align: center; }
+        .auth-box input { padding: 12px; font-size: 16px; margin: 15px 0; border: 2px solid #ccc; border-radius: 8px; width: 80%; outline: none; }
+        .auth-box button { background: var(--primary); color: white; padding: 12px 24px; font-size: 1em; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; width: 80%; }
+        .error-msg { color: #e74c3c; display: none; margin-top: 15px; font-weight: bold; }
+        
+        /* Containerul principal (Aici era bug-ul) */
+        #app-container { display: none; width: 100%; height: 100vh; flex-direction: row; }
+
+        /* Meniul Lateral (Sidebar) */
+        .sidebar { width: 250px; background-color: var(--sidebar-bg); color: white; display: flex; flex-direction: column; padding-top: 20px; flex-shrink: 0; }
+        .sidebar h2 { text-align: center; margin-bottom: 30px; font-size: 1.2em; border-bottom: 1px solid #455a64; padding-bottom: 15px; }
+        .menu-item { padding: 15px 20px; font-size: 1.1em; cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 10px; }
+        .menu-item:hover { background-color: var(--sidebar-hover); }
+        .menu-item.active { background-color: var(--primary); font-weight: bold; border-left: 5px solid white; }
+
+        /* Conținutul din dreapta */
+        .main-content { flex: 1; padding: 40px; overflow-y: auto; background-color: var(--bg); }
+        .content-section { display: none; }
+        .content-section.active-section { display: block; animation: fadeIn 0.4s; }
+        
+        .header h1 { color: var(--primary); margin-top: 0; }
+        .header p { color: #666; font-size: 1.1em; margin-bottom: 30px; }
+        
+        /* Titlurile de Capitol */
+        .chapter-title { width: 100%; border-bottom: 2px solid #ddd; padding-bottom: 10px; margin-top: 40px; color: #2c3e50; font-size: 1.5em; }
+        
+        /* Grid-ul pentru subcapitole */
+        .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; margin-top: 20px; }
+        .menu-card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); transition: transform 0.2s; border-top: 4px solid var(--primary); }
+        .menu-card:hover { transform: translateY(-5px); }
+        .menu-card h3 { margin-top: 0; color: #333; font-size: 1.2em; }
+        .btn { display: inline-block; padding: 10px 20px; margin-top: 15px; border-radius: 6px; text-decoration: none; font-weight: bold; color: white; text-align: center; width: 80%; }
+        .btn-flash { background: var(--primary); }
+        .btn-flash:hover { background: #008f84; }
+        .btn-grile { background: #f39c12; }
+        .btn-grile:hover { background: #e67e22; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* REPARATIA PENTRU TELEFON */
+        @media (max-width: 768px) {
+            #app-container { flex-direction: column; }
+            .sidebar { width: 100%; padding-top: 0; flex-direction: row; justify-content: space-around; }
+            .sidebar h2 { display: none; }
+            .menu-item { flex: 1; justify-content: center; font-size: 1em; padding: 15px 5px; border-left: none; border-bottom: 3px solid transparent; }
+            .menu-item.active { border-left: none; border-bottom: 4px solid white; }
+            .main-content { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="auth-overlay">
+        <div class="auth-box">
+            <h2>🔒 Acces Platformă</h2>
+            <p>Introdu parola pentru a accesa cursurile.</p>
+            <input type="password" id="passInput" placeholder="Parola ta...">
+            <br>
+            <button onclick="checkPass()">Deblochează</button>
+            <p class="error-msg" id="errorMsg">Parolă incorectă!</p>
+        </div>
+    </div>
+
+    <div id="app-container">
+        
+        <div class="sidebar">
+            <h2>📚 Pregătire Rezidențiat</h2>
+            <div class="menu-item active" id="tab-flashcards" onclick="switchTab('flashcards')">🗂 Flashcards</div>
+            <div class="menu-item" id="tab-grile" onclick="switchTab('grile')">📝 Grile</div>
+        </div>
+
+        <div class="main-content">
+            
+            <div id="section-flashcards" class="content-section active-section">
+                <div class="header">
+                    <h1>Sesiuni Flashcards</h1>
+                    <p>Selectează documentul dorit din capitolele de mai jos.</p>
+                </div>
+                
+                <h2 class="chapter-title">Capitolul 1: Concepte de Bază</h2>
+                <div class="menu-grid">
+                    <div class="menu-card">
+                        <h3>1.01. Țesuturile dure dentare</h3>
+                        <p>148 noțiuni de reținut</p>
+                        <a href="1.01. Țesuturile dure dentare – structură, implicații clinice.html" class="btn btn-flash">Deschide Flashcards</a>
+                    </div>
+                    
+                    <div class="menu-card">
+                        <h3>1.02. Etiologia cariei simple</h3>
+                        <p>117 flashcard-uri</p>
+                        <a href="1.02. Etiologia cariei simple.html.html" class="btn btn-flash">Deschide Flashcards</a>
+                    </div>
+		    
+		    <div class="menu-card">
+                        <h3>1.03. Aspecte histopatologice</h3>
+                        <p>71 flashcard-uri</p>
+                        <a href="1.03. Aspecte histopatologice ale cariei simple.html" class="btn btn-flash">Deschide Flashcards</a>
+                    </div>
+                </div>
+
+                <h2 class="chapter-title">Capitolul 2: Parodontologie</h2>
+                <div class="menu-grid">
+                    <div class="menu-card">
+                        <h3>2.01. Parodonțiul marginal</h3>
+                        <p>Anatomie și funcții</p>
+                        <a href="#" class="btn btn-flash" style="background: #ccc;">În curând...</a>
+                    </div>
+                </div>
+            </div>
+
+            <div id="section-grile" class="content-section">
+                <div class="header">
+                    <h1>Simulare Grile</h1>
+                    <p>Testează-ți cunoștințele rezolvând grile din materia studiată.</p>
+                </div>
+                
+                <h2 class="chapter-title">Grile: Capitolul 1</h2>
+                <div class="menu-grid">
+                    <div class="menu-card" style="border-top-color: #f39c12;">
+                        <h3>Test: Țesuturi dure</h3>
+                        <p>Grile cu un singur răspuns corect</p>
+                        <a href="#" class="btn btn-grile">Începe Testul</a>
+                    </div>
+                </div>
+
+                 <h2 class="chapter-title">Grile: Capitolul 2</h2>
+                 <div class="menu-grid">
+                     <div class="menu-card" style="border-top-color: #f39c12;">
+                         <h3>Test: Parodonțiu</h3>
+                         <p>Grile cu un singur răspuns corect</p>
+                         <a href="#" class="btn btn-grile" style="background: #ccc;">În curând...</a>
+                     </div>
+                 </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        if (sessionStorage.getItem("isLoggedIn") === "true") {
+            document.getElementById('auth-overlay').style.display = 'none';
+            document.getElementById('app-container').style.display = 'flex';
+        }
+
+        function checkPass() {
+            const input = document.getElementById('passInput').value;
+            // Parola: medicina2024
+            if (btoa(input) === 'bWVkaWNpbmEyMDI0') {
+                sessionStorage.setItem("isLoggedIn", "true");
+                document.getElementById('auth-overlay').style.display = 'none';
+                document.getElementById('app-container').style.display = 'flex';
+            } else {
+                document.getElementById('errorMsg').style.display = 'block';
+            }
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.menu-item').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.content-section').forEach(el => el.classList.remove('active-section'));
+            
+            document.getElementById('tab-' + tabName).classList.add('active');
+            document.getElementById('section-' + tabName).classList.add('active-section');
+        }
+    </script>
+</body>
+</html>

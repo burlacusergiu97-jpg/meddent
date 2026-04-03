@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1.03. Aspecte histopatologice</title>
+    
+    <style>
+        :root {
+            --primary-color: #00a99d; --bg-color: #f4f7f6; --card-bg: #ffffff;
+            --text-main: #2c3e50; --text-muted: #7f8c8d; --highlight: #f39c12; --known-color: #27ae60;
+        }
+        .dark-mode {
+            --bg-color: #121418; --card-bg: #1e2228; --text-main: #f1f2f6;
+            --text-muted: #a4b0be; --highlight: #ffa502;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color); color: var(--text-main);
+            display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+            min-height: 100vh; margin: 0; padding: 20px; transition: 0.3s;
+        }
+        .top-bar { width: 100%; max-width: 700px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; margin-top: 10px; }
+        .top-bar a { text-decoration: none; background: var(--card-bg); color: var(--text-main); padding: 10px 15px; border-radius: 8px; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .top-bar button { background: var(--card-bg); color: var(--text-main); border: none; padding: 10px 15px; border-radius: 8px; font-size: 1.2em; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .header { text-align: center; margin-bottom: 20px; }
+        .header h2 { margin: 0; font-size: 1.5em; }
+        
+        /* CARDUL 3D REPARAT */
+        .flip-card {
+            background-color: transparent; width: 100%; max-width: 700px; height: 400px; 
+            perspective: 1000px; cursor: pointer; margin-bottom: 30px; flex-shrink: 0;
+        }
+        .flip-card-inner { position: relative; width: 100%; height: 100%; text-align: center; transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1); transform-style: preserve-3d; }
+        .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back {
+            position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
+            background-color: var(--card-bg); border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 30px; box-sizing: border-box; overflow-y: auto; border: 2px solid transparent;
+        }
+        .flip-card-back { transform: rotateY(180deg); justify-content: flex-start; text-align: left; }
+        .question { font-size: 1.4em; font-weight: bold; line-height: 1.4; margin-bottom: 10px; }
+        .answer { font-size: 1.1em; line-height: 1.6; width: 100%; }
+        .answer ul { padding-left: 20px; } .answer li { margin-bottom: 10px; }
+        .highlight-yellow { color: var(--highlight); font-weight: bold; }
+        .hint-text { margin-top: auto; font-size: 0.9em; color: var(--text-muted); font-weight: bold; }
+        
+        .status-badge { background: var(--known-color); color: white; padding: 5px 12px; border-radius: 20px; font-size: 0.85em; font-weight: bold; position: absolute; top: 15px; right: 15px; display: none; }
+        .is-known .status-badge { display: block; }
+        .is-known .flip-card-front, .is-known .flip-card-back { border-color: var(--known-color); }
+        
+        .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; max-width: 700px; }
+        .btn-nav { background-color: var(--card-bg); color: var(--text-main); flex: 1; padding: 15px; font-size: 1em; font-weight: bold; border: none; border-radius: 12px; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .btn-nav:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-know { background-color: var(--known-color); color: white; width: 100%; padding: 15px; font-size: 1.1em; font-weight: bold; border: none; border-radius: 12px; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-top: 5px; }
+        
+        .progress-container { margin-top: 25px; text-align: center; width: 100%; }
+        .progress-text { font-weight: bold; color: var(--text-muted); font-size: 1.1em; margin-bottom: 15px; }
+        .jump-control { display: flex; justify-content: center; gap: 10px; }
+        .jump-control input { width: 80px; padding: 10px; border: 2px solid var(--card-bg); border-radius: 8px; text-align: center; font-size: 1em; font-weight: bold; background: var(--card-bg); color: var(--text-main); outline: none; }
+        .jump-control input:focus { border-color: var(--primary-color); }
+        .jump-control button { padding: 10px 20px; background-color: var(--primary-color); color: white; border: none; font-weight: bold; border-radius: 8px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <a href="index.html">⬅️ Meniu</a>
+        <button onclick="toggleTheme()" title="Schimbă tema" id="themeBtn">🌙</button>
+    </div>
+
+    <div class="header">
+        <h2>1.03. Aspecte histopatologice</h2>
+    </div>
+
+    <div class="flip-card" id="flipCard" onclick="flipCard()">
+        <div class="flip-card-inner">
+            <div class="flip-card-front">
+                <div class="status-badge">✅ Am reținut</div>
+                <div class="question" id="questionText">Se încarcă...</div>
+                <div class="hint-text">👆 Apasă pentru a întoarce cardul</div>
+            </div>
+            <div class="flip-card-back">
+                <div class="status-badge">✅ Am reținut</div>
+                <div class="answer" id="answerText"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn-nav" id="prevBtn" onclick="prevCard()">⏮ Precedentul</button>
+        <button class="btn-nav" id="nextBtn" onclick="nextCard()">Următorul ⏭</button>
+        <button class="btn-know" onclick="markKnown()">✅ Știu asta! (Ascunde)</button>
+    </div>
+
+    <div class="progress-container">
+        <div class="progress-text" id="progressText"></div>
+        <div class="jump-control">
+            <input type="number" id="jumpInput" min="1" placeholder="Nr...">
+            <button onclick="jumpToCard()">Sari</button>
+        </div>
+    </div>
+
+    <script>
+        if (sessionStorage.getItem("isLoggedIn") !== "true") { window.location.href = "index.html"; }
+
+        const flashcards = [
+            {
+                question: "Unde sunt localizate cele mai multe leziuni carioase?",
+                answer: "Mai mult de <span class='highlight-yellow'>60%</span> dintre leziunile carioase sunt situate în <span class='highlight-yellow'>șanțurile și fosetele ocluzale</span> la copii și adulți tineri, iar la pacienții maturi pe suprafețele <span class='highlight-yellow'>radiculare</span>."
+            },
+            {
+                question: "Care este aspectul clinic al leziunii carioase inițiale în smalț?",
+                answer: "Leziunea inițială determină:<ul><li><span class='highlight-yellow'>Aspect mat, opac</span>, lipsit de luciu</li><li>Modificări de transluciditate evidente după uscare prelungită</li><li>Suprafața dentară pare <span class='highlight-yellow'>sănătoasă</span>, iar examenul radiologic nu arată modificări</li></ul>"
+            },
+            {
+                question: "Unde are loc demineralizarea în leziunea carioasă inițială?",
+                answer: "Demineralizarea are loc în <span class='highlight-yellow'>subsuprafața smalțului</span>, fiind acoperită de un strat superficial aparent sănătos."
+            },
+            {
+                question: "Ce modificări structurale apar în smalțul demineralizat?",
+                answer: "Modificările includ:<ul><li><span class='highlight-yellow'>Mărirea spațiilor interprismatice</span></li><li>Forme atipice și modificări ale cristalelor de hidroxiapatită</li><li>Creșterea <span class='highlight-yellow'>permeabilității</span> smalțului</li><li>Pătrunderea ionilor de <span class='highlight-yellow'>calciu, fosfați, natriu, fluor</span> din salivă</li></ul>"
+            },
+            {
+                question: "Cum se produce remineralizarea smalțului?",
+                answer: "Remineralizarea implică:<ul><li><span class='highlight-yellow'>Dizolvări și recristalizări</span> ale suprafeței dentare</li><li><span class='highlight-yellow'>Schimburi ionice</span> intense</li><li>Fixări preferențiale de ioni minerali pe smalțul demineralizat</li></ul>"
+            },
+            {
+                question: "De ce este dificil de diagnosticat leziunea carioasă necavitară în șanțuri și fosete?",
+                answer: "Dificultatea diagnosticului apare deoarece:<ul><li>Demineralizarea începe în <span class='highlight-yellow'>profunzimea șanțului</span>, fiind invizibilă la suprafață</li><li>Șanțurile și fisurile oferă <span class='highlight-yellow'>condiții optime</span> pentru flora bacteriană</li></ul>"
+            },
+            {
+                question: "Ce aspect clinic poate avea smalțul subminat de leziunea carioasă?",
+                answer: "Smalțul subminat poate prezenta o <span class='highlight-yellow'>colorație gri</span>, vizibilă clinic."
+            },
+            {
+                question: "Cum influențează morfologia fosetelor evoluția cariei?",
+                answer: "Fosetele atipice, cu un aspect <span class='highlight-yellow'>bulbar la bază</span> și gât îngust, sunt un factor de risc pentru carie, permițând evoluția leziunii în jurul bazei și intrării fisurii."
+            },
+            {
+                question: "Cum poate fi evidențiată leziunea carioasă la nivel microscopic?",
+                answer: "Examinarea microscopică relevă:<ul><li><span class='highlight-yellow'>Modificări optice</span> ale smalțului aparent intact</li><li>Alterări structurale precum spații interprismatice mărite</li></ul>"
+            },
+            {
+                question: "Care sunt zonele predilecte pentru stagnarea florei bacteriene?",
+                answer: "Șanțurile și fisurile sunt zone predilecte, oferind <span class='highlight-yellow'>condiții optime</span> pentru stagnarea și înmulțirea bacteriilor."
+            },
+            {
+                question: "De ce leziunile carioase au evoluții diferite pe suprafețele dentare?",
+                answer: "Evoluția diferă datorită:<ul><li>Morfologiei variate a suprafețelor ocluzale</li><li>Caracteristicilor structurale și funcționale ale fiecărei zone dentare</li></ul>"
+            },
+            {
+                question: "Unde evoluează leziunea carioasă în fosetele ocluzale cu risc crescut?",
+                answer: "Leziunea carioasă evoluează pe <span class='highlight-yellow'>doi pereți</span> ai unui șanț sau la baza fosetei. La joncțiunea smalț-dentină, cele două leziuni se unesc și devin mai extinse."
+            },
+            {
+                question: "Care este aspectul clinic al leziunii carioase în șanțuri și fosete?",
+                answer: "Leziunea poate prezenta:<ul><li>O colorație <span class='highlight-yellow'>maro sau neagră</span></li><li>Smalț alb <span class='highlight-yellow'>cretos</span> la marginea șanțului sau fosetei</li><li>Necavitația este dificil de observat clinic și poate fi decelată doar radiologic</li></ul>"
+            },
+            {
+                question: "Ce aspect are leziunea carioasă pe o secțiune longitudinală?",
+                answer: "Pe o secțiune longitudinală, leziunea are un aspect de <span class='highlight-yellow'>con</span>, cu vârful spre suprafața smalțului și baza mai largă spre joncțiunea amelo-dentină."
+            },
+            {
+                question: "De ce procesul carios în șanțuri și fosete favorizează flora bacteriană?",
+                answer: "Procesul carios închis favorizează flora bacteriană datorită formării unui mediu propice pentru <span class='highlight-yellow'>multiplicarea microorganismelor</span>."
+            },
+            {
+                question: "Cum poate fi observată leziunea carioasă incipientă pe suprafețele netede?",
+                answer: "Leziunea apare ca o pată <span class='highlight-yellow'>albă cretoasă</span>, ușor de observat pe un dinte uscat și dificil de decelat pe un dinte umed."
+            },
+            {
+                question: "Care sunt caracteristicile leziunii carioase reversibile?",
+                answer: "Leziunea este reversibilă dacă:<ul><li>Demineralizarea este în <span class='highlight-yellow'>jumătatea externă</span> a smalțului</li><li>Smalțul este <span class='highlight-yellow'>neted</span> și intact la palpare</li><li>Se intervine cu măsuri <span class='highlight-yellow'>profilactice specifice</span></li></ul>"
+            },
+            {
+                question: "De ce nu este indicată palparea leziunilor demineralizate cu sonda dentară?",
+                answer: "Palparea cu o sondă poate transforma o leziune <span class='highlight-yellow'>necavitară</span>, reversibilă, într-o leziune <span class='highlight-yellow'>cavitară</span>, ireversibilă, prin forțarea pătrunderii microorganismelor."
+            },
+            {
+                question: "Cum poate fi identificată o leziune carioasă oprită în evoluție?",
+                answer: "Leziunea carioasă oprită în evoluție apare ca o pată <span class='highlight-yellow'>galben-brună</span> sau <span class='highlight-yellow'>brun-negricioasă</span>, dură și lucioasă la palpare."
+            },
+            {
+                question: "Cât de eficientă este radiografia în diagnosticarea leziunilor incipiente?",
+                answer: "Radiografia nu este întotdeauna edificatoare din cauza <span class='highlight-yellow'>suprapunerii structurilor dentare</span>. Uneori este necesară urmărirea radiologică seriată."
+            },
+            {
+                question: "Ce a observat Arends în studiile asupra ultrastructurii smalțului?",
+                answer: "Arends a observat:<ul><li><span class='highlight-yellow'>Porozități mari</span> pe suprafața smalțului cu pete albe cretoase</li><li><span class='highlight-yellow'>38%</span> din minerale dispărute, dar ultrastructura smalțului pare intactă</li></ul>"
+            },
+            {
+                question: "Ce înseamnă aspectul de pată galben-brună pe suprafețele dentare?",
+                answer: "Aceasta semnifică o leziune carioasă incipientă <span class='highlight-yellow'>oprită în evoluție</span>, datorită dispariției zonelor de retenție."
+            },
+            {
+                question: "Care este forma evoluției leziunii carioase pe suprafețele netede?",
+                answer: "Leziunea carioasă pe suprafețele netede are o formă de <span class='highlight-yellow'>con</span> cu margini neregulate, cu vârful spre joncțiunea smalț-dentină și baza spre suprafața smalțului."
+            },
+            {
+                question: "Unde se localizează cele mai vechi și cele mai noi părți ale leziunii carioase?",
+                answer: "Partea cea mai <span class='highlight-yellow'>adâncă și veche</span> este localizată central, iar partea cea mai <span class='highlight-yellow'>superficială și nouă</span> este la periferie."
+            },
+            {
+                question: "Cum apar leziunile carioase inițiale la nivelul coletului dentar?",
+                answer: "Leziunile inițiale apar ca <span class='highlight-yellow'>pete albe cretoase</span>, vizibile la examenul vizual, mai ales dacă leziunea evoluează."
+            },
+            {
+                question: "Ce determină apariția cavității carioase?",
+                answer: "Cavitatea carioasă apare când echilibrul dintre <span class='highlight-yellow'>demineralizare</span> și <span class='highlight-yellow'>remineralizare</span> este depășit, iar placa bacteriană se cantonează în interiorul leziunii."
+            },
+            {
+                question: "Câte zone distincte pot fi observate în evoluția cariei în smalț?",
+                answer: "Se pot observa <span class='highlight-yellow'>4 zone distincte</span>, vizibile la microradiografie sau examen microscopic după impregnarea smalțului."
+            },
+            {
+                question: "Ce este zona translucidă?",
+                answer: "Zona translucidă este prima zonă de <span class='highlight-yellow'>alterare a smalțului</span>, situată spre joncțiunea amelo-dentinară. Este mai <span class='highlight-yellow'>poroasă</span> decât smalțul normal și prezintă o scădere a substanței minerale cu 1,2%."
+            },
+            {
+                question: "Ce este zona întunecată?",
+                answer: "Zona întunecată este situată superficial față de zona translucidă. Are o <span class='highlight-yellow'>porozitate mai mare</span> (2-4%) și un aspect de <span class='highlight-yellow'>sită moleculară</span>."
+            },
+            {
+                question: "Ce modificări structurale se observă în zona translucidă?",
+                answer: "Modificările includ:<ul><li><span class='highlight-yellow'>Mărirea porilor</span> la joncțiunea prismelor smalțului</li><li>Demineralizare localizată la striile lui Retzius</li></ul>"
+            },
+            {
+                question: "Ce caracteristici structurale are zona întunecată?",
+                answer: "Zona întunecată:<ul><li>Este maro-închisă și nu transmite lumina polarizată</li><li>Conține pori de dimensiuni variate, umpluți cu substanțe de impregnare sau aer</li></ul>"
+            },
+            {
+                question: "De ce zona întunecată este considerată o sită moleculară?",
+                answer: "Zona întunecată este considerată o sită moleculară deoarece:<ul><li>Porii au dimensiuni variate</li><li>Unii pori permit pătrunderea substanțelor de impregnare, iar alții rămân umpluți cu aer</li></ul>"
+            },
+            {
+                question: "Ce rol joacă procesele de demineralizare și remineralizare în zona întunecată?",
+                answer: "Procesele de <span class='highlight-yellow'>demineralizare</span> și <span class='highlight-yellow'>remineralizare</span> pot îngusta porii, făcându-i mai <span class='highlight-yellow'>impermeabili</span> la substanțele de contrast."
+            },
+            {
+                question: "Care sunt caracteristicile corpului leziunii carioase în smalț?",
+                answer: "Corpul leziunii, situat între zona întunecată și cea de suprafață, prezintă:<ul><li><span class='highlight-yellow'>O reducere cu 24% a mineralelor</span> pe unitate de volum</li><li><span class='highlight-yellow'>O cantitate de magneziu redusă la 21,1%</span> din cea a smalțului sănătos</li><li><span class='highlight-yellow'>Porozitate variabilă:</span> 5% din volum la periferia smalțului și 25% din volum la zona centrală</li></ul>"
+            },
+            {
+                question: "Ce caracteristici are zona de suprafață a smalțului cariat?",
+                answer: "Zona de suprafață este:<ul><li><span class='highlight-yellow'>Relativ neafectată</span>, cu o grosime de 30-40 μm</li><li>Porozitatea este de <span class='highlight-yellow'>1% din volum</span>, mai scăzută decât în zona subiacentă</li><li>Este relativ intactă datorită <span class='highlight-yellow'>radioopacității</span> și fenomenelor de remineralizare</li></ul>"
+            },
+            {
+                question: "Ce schimbări structurale apar în zona de suprafață a smalțului cariat?",
+                answer: "Schimbările includ:<ul><li><span class='highlight-yellow'>Pierdere de 20%</span> a materialului organic</li><li>Valoare scăzută a pierderilor minerale, de 5%</li><li>Apariția cavității prin demineralizare în timp</li></ul>"
+            },
+            {
+                question: "Când apar primele efecte ale cariei în dentină?",
+                answer: "Primele efecte apar în dentina <span class='highlight-yellow'>hipermineralizată</span>, înainte ca leziunea din smalț să atingă joncțiunea amelo-dentină."
+            },
+            {
+                question: "Cum evoluează procesul carios în dentină?",
+                answer: "Evoluția are formă <span class='highlight-yellow'>triunghiulară</span>, cu baza mare la joncțiunea amelo-dentină și cu vârful spre țesutul pulpar."
+            },
+            {
+                question: "Cum afectează invazia bacteriană canaliculele dentinare?",
+                answer: "Invazia bacteriană determină:<ul><li><span class='highlight-yellow'>Dezintegrarea prelungirilor odontoblastice</span> din interiorul canaliculelor</li><li>Demineralizarea progresivă a dentinei intercanaliculare</li></ul>"
+            },
+            {
+                question: "Ce modificări apar în dentină înainte de invazia bacteriană?",
+                answer: "În dentină apare o <span class='highlight-yellow'>zonă hipermineralizată</span>, care se dezvoltă înainte ca leziunea carioasă din smalț să ajungă la joncțiunea amelo-dentină."
+            },
+            {
+                question: "Unde este localizată zona hipermineralizată a dentinei?",
+                answer: "Zona hipermineralizată se află la <span class='highlight-yellow'>părțile cele mai adânci ale prismelor de smalț</span> afectate de carie, corespunzând centrului leziunii."
+            },
+            {
+                question: "Ce rol joacă striile lui Retzius în corpul leziunii?",
+                answer: "Striile lui Retzius devin <span class='highlight-yellow'>mai vizibile</span>, demonstrând o dizolvare preferențială a zonelor centrale ale prismelor smalțului."
+            },
+            {
+                question: "Ce indică alternarea zonelor radiotransparente și radioopace în corpul leziunii?",
+                answer: "Alternarea indică <span class='highlight-yellow'>procese active de demineralizare și remineralizare</span>, vizibile pe microradiografie."
+            },
+            {
+                question: "Ce determină porozitatea mai mare a zonei centrale din corpul leziunii?",
+                answer: "Porozitatea centrală mai mare, de <span class='highlight-yellow'>25%</span>, este rezultatul pierderii substanței minerale și al dizolvării prismelor smalțului."
+            },
+            {
+                question: "Care sunt zonele descrise în dentina cariată conform Newbrun?",
+                answer: "Newbrun a descris 4 zone în dentina cariată:<ul><li><span class='highlight-yellow'>Zona de dezintegrare totală</span></li><li><span class='highlight-yellow'>Zona de invazie microbiană</span></li><li><span class='highlight-yellow'>Zona de demineralizare</span></li><li><span class='highlight-yellow'>Zona de dentină scleroasă</span></li></ul>"
+            },
+            {
+                question: "Ce caracteristici are zona de dezintegrare totală?",
+                answer: "Zona de dezintegrare totală:<ul><li>Este <span class='highlight-yellow'>necrotică</span>, cu multe bacterii și resturi alimentare</li><li>Structura normală nu mai este vizibilă</li><li>Are consistență redusă, fiind <span class='highlight-yellow'>umedă și ușor de îndepărtat</span></li></ul>"
+            },
+            {
+                question: "Ce se întâmplă în zona de invazie microbiană?",
+                answer: "În zona de invazie microbiană:<ul><li>Bacteriile distrug <span class='highlight-yellow'>colagenul</span> și substratul mineral</li><li>Microorganismele pătrund și lărgesc <span class='highlight-yellow'>canaliculele dentinare</span></li><li>Apare distrugerea dentinei pericanaliculare și intercanaliculare</li></ul>"
+            },
+            {
+                question: "Ce enzime contribuie la distrugerea substanței organice?",
+                answer: "Enzime precum <span class='highlight-yellow'>hialuronidaza</span> și <span class='highlight-yellow'>colagenaza</span> distrug substanța organică din dentină."
+            },
+            {
+                question: "Care sunt caracteristicile zonei de demineralizare?",
+                answer: "Zona de demineralizare:<ul><li>Este situată între dentina transparentă și stratul cu bacterii</li><li>Afectează doar cristalele de <span class='highlight-yellow'>hidroxiapatită</span></li><li><span class='highlight-yellow'>Colagenul</span> rămâne intact, iar canaliculele sunt neinfectate</li></ul>"
+            },
+            {
+                question: "Ce caracteristici are dentina transparentă (scleroasă)?",
+                answer: "Dentina transparentă:<ul><li>Prezintă <span class='highlight-yellow'>hipercalcificare</span> și obliterarea canaliculelor dentinare</li><li>Constituie o <span class='highlight-yellow'>barieră biologică</span> împotriva invaziei bacteriene</li><li>Are creșterea conținutului mineral al zonei intertubulare</li></ul>"
+            },
+            {
+                question: "Ce rol joacă dentina scleroasă în evoluția cariei?",
+                answer: "Dentina scleroasă limitează temporar invazia bacteriană, dar bariera sa poate fi <span class='highlight-yellow'>depășită</span> fără tratament adecvat."
+            },
+            {
+                question: "Ce caracteristici are dentina aparent normală?",
+                answer: "Dentina aparent normală:<ul><li>Se află între dentina cariată și țesutul pulpar</li><li>Este afectată, dar <span class='highlight-yellow'>neinfectată</span></li><li>Prezintă modificări metabolice și degenerescență grasă a prelungirilor odontoblastice</li></ul>"
+            },
+            {
+                question: "Ce procese apar în dentina aparent normală?",
+                answer: "Procesele includ:<ul><li>Apariția de <span class='highlight-yellow'>vacuole</span> în prelungirile odontoblastice</li><li><span class='highlight-yellow'>Vasodilatație</span>, edem și stază vasculară în țesutul pulpar</li></ul>"
+            },
+            {
+                question: "Ce rol au canaliculele dentinare în dentina transparentă?",
+                answer: "Canaliculele dentinare din dentina transparentă sunt mineralizate prin <span class='highlight-yellow'>apoziție de ioni minerali</span>, ceea ce limitează invazia bacteriană."
+            },
+            {
+                question: "Ce se întâmplă cu dentina intercanaliculară în zona de invazie microbiană?",
+                answer: "Dentina intercanaliculară este <span class='highlight-yellow'>invadată</span> de microorganisme și suferă distrugere progresivă."
+            },
+            {
+                question: "Ce se întâmplă dacă procesul carios este rapid și activ?",
+                answer: "Dentina de reacție nu are timp să se formeze, iar celulele odontoblaste și prelungirile lor se distrug <span class='highlight-yellow'>rapid și ireversibil</span>."
+            },
+            {
+                question: "Care sunt formele de manifestare ale leziunii carioase în cement?",
+                answer: "Leziunea carioasă în cement poate fi:<ul><li><span class='highlight-yellow'>De continuitate:</span> în vecinătatea unui proces carios la nivelul coletului dentar</li><li><span class='highlight-yellow'>Localizată direct</span> în cement</li></ul>"
+            },
+            {
+                question: "De ce evoluția cariei în cement este rapidă?",
+                answer: "Evoluția rapidă se datorează:<ul><li><span class='highlight-yellow'>Gradului mai mic de mineralizare</span> al cementului</li><li>Prezenței <span class='highlight-yellow'>stratului granular Tomes</span>, mai puțin mineralizat</li><li>Prezenței <span class='highlight-yellow'>ligamentelor alveolo-dentare</span></li></ul>"
+            },
+            {
+                question: "Care sunt cele 4 categorii de leziuni carioase în cement conform Westbrook?",
+                answer: "Westbrook a descris următoarele categorii:<ul><li><span class='highlight-yellow'>Invazia microorganismelor</span> și alterarea densității optice</li><li><span class='highlight-yellow'>Afectarea dentinei</span> fără distrucția dentinei intercanaliculare</li><li><span class='highlight-yellow'>Distrugerea dentinei intercanaliculare</span></li><li><span class='highlight-yellow'>Afectarea pulpară</span> cu deschiderea camerei pulpare sau necroză pulpară</li></ul>"
+            },
+            {
+                question: "Ce caracteristici are leziunea cementară inițială?",
+                answer: "Leziunea cementară inițială prezintă:<ul><li><span class='highlight-yellow'>Distrucție progresivă</span> a cementului</li><li><span class='highlight-yellow'>Invazie microbiană</span></li><li><span class='highlight-yellow'>Aspect de \"cuib de albină\"</span>, cu cavități rotunjite și pereți calcificați</li></ul>"
+            },
+            {
+                question: "Ce se observă la microscopul electronic în leziunea cementară inițială?",
+                answer: "Se observă:<ul><li><span class='highlight-yellow'>Cristale de hidroxiapatită</span> distruse difuz, cu aspect de plaje de material amorf</li><li>Orificii fine, cu diametrul de <span class='highlight-yellow'>0,2-0,5 μm</span>, la suprafața cementului</li></ul>"
+            },
+            {
+                question: "Ce indică demineralizarea de subsuprafață în cement?",
+                answer: "Demineralizarea de subsuprafață indică:<ul><li>O zonă superficială <span class='highlight-yellow'>hipermineralizată</span>, radioopacă, datorită sărurilor de origine salivară</li><li>Prezența fosfaților de calciu în stratul de cement hipermineralizat</li></ul>"
+            },
+            {
+                question: "Ce se întâmplă la începutul leziunii carioase în cement?",
+                answer: "La început, suprafața cementului este <span class='highlight-yellow'>rezistentă</span> la atacul acid, dar demineralizarea apare prin mici fisuri sau demineralizare uniformă."
+            },
+            {
+                question: "Ce determină aspectul de \"cuib de albină\" în cement?",
+                answer: "Aspectul de \"cuib de albină\" este datorat cavităților rotunjite, separate de <span class='highlight-yellow'>pereți calcificați</span>, observabile la microscopul electronic."
+            },
+            {
+                question: "De ce cementul hipermineralizat este rezistent la atacul acid?",
+                answer: "Cementul hipermineralizat este rezistent datorită stratului său superficial bogat în <span class='highlight-yellow'>fosfați de calciu</span>, proveniți din sărurile salivare."
+            },
+            {
+                question: "Cum evoluează demineralizarea în cement?",
+                answer: "Demineralizarea poate apărea prin:<ul><li><span class='highlight-yellow'>Zone mici de demineralizare</span> cu fisuri ce traversează cementul</li><li><span class='highlight-yellow'>Demineralizare uniformă</span>, fără pierdere de substanță la suprafața cementului</li></ul>"
+            },
+            {
+                question: "Ce arată studiile despre invazia bacteriană în cement?",
+                answer: "Studiile de ultrastructură arată că invazia bacteriană apare după distrucția <span class='highlight-yellow'>cristalelor de hidroxiapatită</span>. În cement, bacteriile pătrund în stadiu foarte <span class='highlight-yellow'>precoce</span> comparativ cu smalțul."
+            },
+            {
+                question: "Cum se manifestă invazia microbiană în cement?",
+                answer: "Microscopia electronică de transmisie evidențiază:<ul><li>Invazia microorganismelor în stratul de <span class='highlight-yellow'>cement bine mineralizat</span>, fără demineralizare prealabilă</li><li>Distrucție simultană a componentei <span class='highlight-yellow'>minerale și organice</span></li><li>Adâncimea invaziei este de <span class='highlight-yellow'>5-6 μm</span></li></ul>"
+            },
+            {
+                question: "Ce se întâmplă în leziunea cementară avansată?",
+                answer: "Leziunea cementară avansată se caracterizează prin:<ul><li><span class='highlight-yellow'>Distrucția parțială</span> a cementului de la suprafață</li><li>Apariția unei <span class='highlight-yellow'>cavități</span>, cu resturi de cement într-o masă de microorganisme</li><li>Expunerea dentinei și marginile de cement pline de <span class='highlight-yellow'>bacterii</span></li></ul>"
+            },
+            {
+                question: "Cum evoluează caria la joncțiunea cement-dentină?",
+                answer: "La joncțiunea cement-dentină, evoluția procesului carios din dentină prezintă aceleași <span class='highlight-yellow'>aspecte descrise la leziunea carioasă în dentină</span>."
+            },
+            {
+                question: "Care sunt consecințele invaziei bacteriene în cement?",
+                answer: "Consecințele includ:<ul><li>Distrucția stratului de <span class='highlight-yellow'>cement acelular</span></li><li>Formarea unei cavități prin distrugerea interfeței microorganisme-cement</li><li>Resturi de cement și microorganisme în cavitate</li></ul>"
+            }
+        ];
+
+        const chapterID = "capitol3_progress"; 
+        const knownID = "capitol3_knownCards";
+
+        let currentIndex = parseInt(localStorage.getItem(chapterID)) || 0;
+        let knownCards = JSON.parse(localStorage.getItem(knownID)) || [];
+
+        const questionEl = document.getElementById('questionText');
+        const answerEl = document.getElementById('answerText');
+        const flipCardEl = document.getElementById('flipCard');
+        const progressEl = document.getElementById('progressText');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const themeBtn = document.getElementById('themeBtn');
+
+        if (localStorage.getItem('theme') === 'dark') {
+            document.body.classList.add('dark-mode');
+            themeBtn.innerText = '☀️';
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+            if (document.body.classList.contains('dark-mode')) {
+                localStorage.setItem('theme', 'dark');
+                themeBtn.innerText = '☀️';
+            } else {
+                localStorage.setItem('theme', 'light');
+                themeBtn.innerText = '🌙';
+            }
+        }
+
+        function flipCard() {
+            flipCardEl.classList.toggle('flipped');
+        }
+
+        function loadCard(index) {
+            if (!flashcards[index]) return;
+            
+            flipCardEl.classList.remove('flipped'); 
+
+            setTimeout(() => {
+                questionEl.innerHTML = flashcards[index].question;
+                answerEl.innerHTML = flashcards[index].answer;
+                progressEl.innerText = `${index + 1} / ${flashcards.length} (Reținute: ${knownCards.length})`;
+                
+                prevBtn.disabled = index === 0;
+                nextBtn.disabled = index === flashcards.length - 1;
+
+                localStorage.setItem(chapterID, index);
+
+                if (knownCards.includes(index)) {
+                    flipCardEl.classList.add('is-known');
+                } else {
+                    flipCardEl.classList.remove('is-known');
+                }
+            }, 200);
+        }
+
+        function markKnown() {
+            if (!knownCards.includes(currentIndex)) {
+                knownCards.push(currentIndex);
+                localStorage.setItem(knownID, JSON.stringify(knownCards));
+                flipCardEl.classList.add('is-known');
+                setTimeout(() => { nextCard(); }, 400); 
+            }
+        }
+
+        function nextCard() {
+            if (currentIndex < flashcards.length - 1) {
+                currentIndex++;
+                loadCard(currentIndex);
+            }
+        }
+
+        function prevCard() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                loadCard(currentIndex);
+            }
+        }
+
+        function jumpToCard() {
+            const inputEl = document.getElementById('jumpInput');
+            const targetCard = parseInt(inputEl.value); 
+            if (targetCard >= 1 && targetCard <= flashcards.length) {
+                currentIndex = targetCard - 1; 
+                loadCard(currentIndex);
+                inputEl.value = ''; 
+            } else {
+                alert('Te rog introdu un număr valid între 1 și ' + flashcards.length);
+            }
+        }
+
+        window.onload = function() {
+            if(currentIndex >= flashcards.length) currentIndex = 0; 
+            loadCard(currentIndex);
+        };
+    </script>
+</body>
+</html>

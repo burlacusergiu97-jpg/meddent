@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcards: Medicină Dentară</title>
+    <style>
+        :root {
+            --primary-color: #00a99d;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-main: #333333;
+            --text-muted: #666666;
+            --highlight: #f39c12;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .header { text-align: center; margin-bottom: 20px; color: var(--text-muted); }
+
+        .card-container {
+            background-color: var(--card-bg); width: 100%; max-width: 700px;
+            border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+            padding: 40px; min-height: 300px; display: flex; flex-direction: column;
+            justify-content: center; position: relative;
+        }
+
+        .question { font-size: 1.3em; font-weight: 600; text-align: center; margin-bottom: 30px; }
+        .answer { font-size: 1.1em; line-height: 1.6; display: none; border-top: 1px dashed #ccc; padding-top: 20px; }
+        .answer ul { padding-left: 20px; }
+        .answer li { margin-bottom: 10px; }
+        .highlight-yellow { color: var(--highlight); font-weight: bold; }
+        .highlight-green { color: var(--primary-color); font-weight: bold; }
+
+        .controls { display: flex; justify-content: center; gap: 15px; margin-top: 30px; width: 100%; max-width: 700px; }
+        button { padding: 12px 24px; font-size: 1em; font-weight: 600; border: none; border-radius: 8px; cursor: pointer; }
+        .btn-reveal { background-color: var(--primary-color); color: white; display: block; margin: 0 auto; margin-top: 20px; }
+        .btn-nav { background-color: #e0e6ed; color: var(--text-main); flex: 1; }
+        .btn-nav:disabled { opacity: 0.5; cursor: not-allowed; }
+        .progress { margin-top: 20px; font-weight: bold; color: var(--text-muted); }
+
+        /* AICI E PUS CORECT DESIGNUL PENTRU CĂSUȚA DE SĂRIT */
+        .jump-control { margin-top: 15px; display: flex; justify-content: center; gap: 10px; }
+        .jump-control input { width: 70px; padding: 8px; border: 2px solid #ccc; border-radius: 8px; text-align: center; font-size: 1em; outline: none; transition: 0.3s; }
+        .jump-control input:focus { border-color: var(--primary-color); }
+        .jump-control button { padding: 8px 15px; background-color: #34495e; color: white; font-size: 0.9em; border-radius: 8px; }
+        .jump-control button:hover { background-color: #2c3e50; }
+    </style>
+</head>
+<body>
+
+    <a href="index.html" style="position: absolute; top: 20px; left: 20px; text-decoration: none; background: #e0e6ed; color: #333; padding: 10px 15px; border-radius: 8px; font-weight: bold; z-index: 10000;">⬅️ Înapoi la Meniu</a>
+
+    <div class="header">
+        <h2>1.01. Țesuturile dure dentare</h2>
+    </div>
+
+    <div class="card-container" id="card">
+        <div class="question" id="questionText">Se încarcă...</div>
+        <button class="btn-reveal" id="revealBtn" onclick="showAnswer()">Afișează Răspunsul 👇</button>
+        <div class="answer" id="answerText"></div>
+    </div>
+
+    <div class="controls">
+        <button class="btn-nav" id="prevBtn" onclick="prevCard()">⏮ Precedentul</button>
+        <button class="btn-nav" id="nextBtn" onclick="nextCard()">Următorul ⏭</button>
+    </div>
+
+    <div class="progress" id="progressText"></div>
+
+    <div class="jump-control">
+        <input type="number" id="jumpInput" min="1" placeholder="Nr...">
+        <button onclick="jumpToCard()">Sari la card</button>
+    </div>
+
+    <script>
+        // Verificare parolă
+        if (sessionStorage.getItem("isLoggedIn") !== "true") {
+            window.location.href = "index.html"; 
+        }
+
+        const flashcards = [
+            // ===============================================
+            // AICI VEI PUNE ÎNTREBĂRILE TALE MAI JOS
+            // ===============================================
+{
+                question: "Ce țesuturi compun dintele și aparatul său de susținere?",
+                answer: "Dintele și aparatul său de susținere sunt formate din:<ul><li><span class='highlight-yellow'>Țesuturi ectodermice:</span> smalțul și epiteliul gingival</li><li><span class='highlight-yellow'>Țesuturi mezodermice:</span> dentina, țesutul pulpar, cementul, spațiul periodontal și conținutul său, osul alveolar</li></ul>Împreună, acestea formează complexul morfo-funcțional numit <span class='highlight-green'>odonton</span>."
+            },
+            {
+                question: "Care sunt structurile distincte ale dintelui?",
+                answer: "Dintele este constituit din două structuri:<ul><li><span class='highlight-yellow'>Structură dură:</span> smalț, dentină, cement</li><li><span class='highlight-yellow'>Structură moale:</span> pulpa dentară</li></ul>Împreună, pulpa dentară și dentina formează complexul <span class='highlight-green'>pulpo-dentinar</span>."
+            },
+            {
+                question: "Ce caracteristici are smalțul dentar?",
+                answer: "Smalțul dentar este:<ul><li><span class='highlight-yellow'>De origine epitelială</span> (ectodermică)</li><li>Produs de celulele ameloblaste</li><li>Cel mai dur țesut din organism, cu peste <span class='highlight-yellow'>95% substanță minerală</span></li></ul>Acoperă coroana anatomică și oferă protecție."
+            },
+            {
+                question: "Care este grosimea smalțului în diferite zone ale dintelui?",
+                answer: "Grosimea smalțului este variabilă:<ul><li><span class='highlight-yellow'>2,5-3 mm</span> la cuspizii molarilor</li><li><span class='highlight-yellow'>2,3-2,5 mm</span> la cuspizii premolarilor</li><li><span class='highlight-yellow'>2 mm</span> la marginea incizală a dinților frontali</li><li><span class='highlight-yellow'>0,2 mm</span> la coletul incisivilor laterali</li></ul>"
+            },
+            {
+                question: "Ce se întâmplă cu grosimea smalțului spre coletul dentar?",
+                answer: "Grosimea smalțului <span class='highlight-yellow'>scade progresiv</span> spre coletul dentar, unde se termină sub forma unei muchii înguste. Aceasta intră în contact cu cementul radicular, formând <span class='highlight-green'>joncțiunea smalț-cement</span>."
+            },
+            {
+                question: "Ce rol are complexul pulpo-dentinar?",
+                answer: "Complexul pulpo-dentinar are un <span class='highlight-yellow'>rol esențial de apărare</span> a vitalității pulpare împotriva agresiunilor din mediul extern oral asupra dintelui."
+            },
+            {
+                question: "Ce proporție din cazuri prezintă smalțul acoperit de cement?",
+                answer: "În <span class='highlight-yellow'>60-65%</span> din cazuri, smalțul este acoperit de cement. În <span class='highlight-yellow'>30%</span> din cazuri, smalțul se întâlnește cap la cap cu cementul, iar în <span class='highlight-yellow'>5-10%</span> din cazuri, smalțul și cementul nu au contact direct."
+            },
+            {
+                question: "Ce condiții determină expunerea dentinei la coletul dentar?",
+                answer: "Expunerea dentinei la coletul dentar poate apărea din cauza:<ul><li><span class='highlight-yellow'>Retracției gingivale</span> legate de vârstă</li><li>Afectării parodonțiului marginal din cauza bolii parodontale</li><li><span class='highlight-yellow'>Periajului traumatic</span></li></ul>"
+            },
+            {
+                question: "Ce este hipersensibilitatea dentinară și ce o cauzează?",
+                answer: "<span class='highlight-yellow'>Hipersensibilitatea dentinară</span> este un sindrom dureros cauzat de:<ul><li>Expunerea dentinei în mediul bucal</li><li>Modificările biochimice datorate <span class='highlight-yellow'>fermentației acide</span></li></ul>"
+            },
+            {
+                question: "Ce reacție are complexul pulpo-dentinar la expunerea dentinei?",
+                answer: "La expunerea dentinei, complexul pulpo-dentinar reacționează prin depunerea de <span class='highlight-yellow'>dentină de reacție</span>, care protejează pulpa dentară de excitațiile nocive din mediul bucal."
+            },{
+                question: "Care sunt particularitățile dentinei și cementului la nivelul coletului dentar?",
+                answer: "La nivelul coletului dentar:<ul><li><span class='highlight-yellow'>Dentina</span> are mai puține canalicule dentinare, fără ramificații</li><li><span class='highlight-yellow'>Cementul</span> este acelular, iar stratul său este subțire și poate oferi o retenție limitată pentru materialele de restaurare adezive</li></ul>"
+            },
+            {
+                question: "Ce riscuri prezintă fosetele și șanțurile dentare?",
+                answer: "Fosetele și șanțurile dentare:<ul><li>Reprezintă <span class='highlight-yellow'>zone cu risc crescut la carie</span></li><li>Oferă condiții optime pentru <span class='highlight-yellow'>staționarea biofilmului bacterian</span>, în special pentru microorganismele cariogene</li><li>Necesită prevenție prin sigilare și fluorizare</li></ul>"
+            },
+            {
+                question: "Ce roluri îndeplinește smalțul dentar?",
+                answer: "Smalțul dentar are următoarele roluri:<ul><li>Neutralizează presiunile masticatorii</li><li>Protejează țesutul pulpar de excitațiile fizice, chimice și electrice</li><li>Favorizează triturarea, apucarea, tăierea alimentelor și formarea bolului alimentar</li></ul>"
+            },
+            {
+                question: "Care sunt caracteristicile stratului de cement care acoperă smalțul?",
+                answer: "Cementul care acoperă smalțul:<ul><li>Este <span class='highlight-yellow'>subțire</span>, cu grosimea de 50-100 μ</li><li>Se poate pierde ușor, expunând dentina radiculară în mediul oral</li></ul>"
+            },
+            {
+                question: "Ce determină riscul crescut de carie la suprafețele dentare neregulate?",
+                answer: "Suprafețele dentare neregulate determină un risc crescut de carie deoarece:<ul><li>Autocurățarea și periajul dentar sunt <span class='highlight-yellow'>ineficiente</span></li><li>Se creează condiții optime pentru acumularea biofilmului bacterian și microorganismele cariogene</li></ul>"
+            },
+            {
+                question: "Care este duritatea smalțului și unde este cea mai mare?",
+                answer: "Smalțul are o duritate între <span class='highlight-yellow'>5-8 grade pe scara Mohs</span>, fiind comparabilă cu cea a diamantului. Cea mai mare duritate se găsește la <span class='highlight-yellow'>suprafețele ocluzale ale molarilor și premolarilor</span>, iar cea mai mică în straturile profunde și pe suprafețele proximale."
+            },
+            {
+                question: "Ce factori determină duritatea smalțului?",
+                answer: "Duritatea smalțului este determinată de:<ul><li><span class='highlight-yellow'>Gradul de mineralizare</span></li><li><span class='highlight-yellow'>Structura smalțului</span>, conform Kroncke și Buhler</li></ul>"
+            },
+            {
+                question: "De ce este importantă duritatea smalțului din punct de vedere clinic?",
+                answer: "Duritatea smalțului este importantă clinic deoarece:<ul><li>Instrumentarul folosit trebuie să aibă o duritate cel puțin egală</li><li>Materialul restaurator trebuie ales pentru a evita uzura patologică a dinților antagoniști</li><li>Smalțul nesusținut de dentină poate <span class='highlight-yellow'>fractura</span> sub presiunea masticatorie</li></ul>"
+            },
+            {
+                question: "Ce conferă rezistență smalțului?",
+                answer: "Rezistența smalțului este dată de:<ul><li><span class='highlight-yellow'>Concentrația mare de substanțe minerale</span></li><li><span class='highlight-yellow'>Structura prismatică</span>, cu cristale grupate și substanța interprismatică</li><li><span class='highlight-yellow'>Traiectoria curbată</span> a prismelor de smalț</li></ul>"
+            },
+            {
+                question: "Care sunt caracteristicile translucidității smalțului?",
+                answer: "Smalțul este translucid, iar culoarea variază între <span class='highlight-yellow'>alb-gălbui</span> și <span class='highlight-yellow'>albastru-cenușiu</span>. Aceasta depinde de:<ul><li><span class='highlight-yellow'>Structura prismelor</span></li><li><span class='highlight-yellow'>Compoziția chimică</span></li><li><span class='highlight-yellow'>Gradul de mineralizare</span></li><li><span class='highlight-yellow'>Grosimea și proprietățile dentinei</span></li></ul>"
+            },
+            {
+                question: "Ce rol are smalțul în izolarea excitațiilor fizice, chimice și electrice?",
+                answer: "Smalțul sănătos este un <span class='highlight-yellow'>bun izolator</span> față de excitațiile fizice, chimice și electrice. Imperfecțiunile precum <span class='highlight-yellow'>hipoplaziile, displaziile</span> și grosimea redusă pot favoriza transmiterea excitațiilor."
+            },
+            {
+                question: "Ce măsuri clinice sunt necesare pentru restaurările cu materiale bune conducătoare?",
+                answer: "În cazul restaurărilor cu materiale precum <span class='highlight-yellow'>amalgamul sau aurul</span>, este necesar:<ul><li>Un tratament adecvat al plăgii dentinare</li><li>Prevenirea transmiterii variațiilor de temperatură și curenților galvanici spre <span class='highlight-yellow'>pulpa dentară</span></li></ul>"
+            },
+            {
+                question: "Care sunt implicațiile clinice ale translucidității smalțului?",
+                answer: "Transluciditatea smalțului este esențială pentru restaurările estetice, necesitând:<ul><li>Adaptarea culorii materialelor restauratoare</li><li>Luarea în considerare a grosimii smalțului și proprietăților dentinei</li></ul>"
+            },
+            {
+                question: "De ce se poate fractura smalțul nesusținut de dentină?",
+                answer: "Smalțul nesusținut de dentină se poate fractura din cauza <span class='highlight-yellow'>presiunilor masticatorii</span>, mai ales în zone precum preparațiile ocluzale, proximale sau de la coletul dentar, unde smalțul este foarte subțire."
+            },
+            {
+                question: "Care este caracteristica radioopacității smalțului?",
+                answer: "Smalțul este un țesut <span class='highlight-yellow'>radioopac</span>, având o radioopacitate mai mare decât cea a osului, dentinei și cementului."
+            },
+            {
+                question: "Ce informații clinice oferă radioopacitatea smalțului?",
+                answer: "Radioopacitatea smalțului permite:<ul><li>Stabilirea gradului de afectare carioasă</li><li>Detectarea cariilor secundare marginale și a recidivei de carie</li><li>Diagnosticul zonelor de demineralizare înainte de apariția leziunii cavitare</li></ul>"
+            },
+            {
+                question: "De ce este smalțul vulnerabil la atacul acid?",
+                answer: "Smalțul este vulnerabil la atacul acid deoarece:<ul><li>Este <span class='highlight-yellow'>solubil</span> în medii acide</li><li>Disoluția crește de la suprafață spre joncțiunea amelo-dentinară</li><li>Solubilitatea este influențată de mineralizare și de concentrația de fluor</li></ul>"
+            },
+            {
+                question: "Ce măsuri pot proteja smalțul de atacul acid?",
+                answer: "Smalțul poate fi protejat prin:<ul><li>Aplicații topice de <span class='highlight-yellow'>fluor</span></li><li>Igienă orală corespunzătoare</li><li>Acțiuni preventive asupra factorilor cariei dentare</li></ul>"
+            },
+            {
+                question: "Ce microelemente sunt înglobate în smalț și cum sunt preluate?",
+                answer: "Microelementele sunt înglobate în smalț datorită ameloblastelor. După erupție, smalțul preia sau cedează microelemente prin <span class='highlight-yellow'>difuzie</span> și <span class='highlight-yellow'>schimb ionic</span> cu saliva și alimentele."
+            },
+            {
+                question: "Cum se reflectă compoziția chimică a smalțului?",
+                answer: "Compoziția chimică a smalțului reflectă:<ul><li>Conținutul de microelemente al fluidelor tisulare în timpul cristalizării</li><li>Dominanta genetică ce controlează procesele bio-anorganice</li></ul>"
+            },
+            {
+                question: "Care este structura chimică a smalțului matur?",
+                answer: "Smalțul matur conține:<ul><li><span class='highlight-yellow'>95-98% substanțe minerale</span> din volum</li><li><span class='highlight-yellow'>0,4% substanțe organice</span> din volum</li><li><span class='highlight-yellow'>3,6-4% apă</span> din volum</li></ul>"
+            },
+            {
+                question: "Ce componente minerale sunt prezente în smalț?",
+                answer: "Componenta minerală a smalțului include:<ul><li><span class='highlight-yellow'>90% hidroxiapatită</span></li><li><span class='highlight-yellow'>3% fluorapatită</span></li><li>Carbonați, silicați și fosfați</li></ul>"
+            },
+            {
+                question: "Ce componente organice sunt prezente în smalț?",
+                answer: "Componenta organică a smalțului include:<ul><li>Colagen (<span class='highlight-yellow'>1/3 solubil, 2/3 insolubil</span>)</li><li>Proteine serice, fosfoproteine și lipide</li><li>Glucide precum galactoză, glucoză, manoză</li></ul>"
+            },
+            {
+                question: "Care sunt proprietățile fluorapatitei din smalț?",
+                answer: "<span class='highlight-yellow'>Fluorapatita</span> din smalț este mai puțin solubilă în acizii organici decât hidroxiapatita, contribuind la rezistența smalțului."
+            },
+            {
+                question: "Cum afectează bolile metabolice compoziția smalțului?",
+                answer: "Bolile metabolice sau de nutriție pot modifica compoziția smalțului prin variații în concentrația microelementelor, așa cum se observă în boli precum <span class='highlight-yellow'>boala Wilson, boala Menkes, sau Alzheimer</span>."
+            },
+            {
+                question: "Care sunt straturile structurale ale smalțului?",
+                answer: "Smalțul are trei straturi structurale:<ul><li><span class='highlight-yellow'>Strat intern aprismatic</span></li><li><span class='highlight-yellow'>Strat prismatic</span>, compus din prisme de smalț și substanță interprismatică</li><li><span class='highlight-yellow'>Strat extern aprismatic</span></li></ul>"
+            },
+            {
+                question: "Ce sunt prismele de smalț?",
+                answer: "Prismele de smalț sunt <span class='highlight-yellow'>cordoane mineralizate</span> cu contur poligonal, care parcurg smalțul de la joncțiunea amelo-dentinară până la suprafață. Ele sunt unitatea fundamentală a smalțului."
+            },
+            {
+                question: "Cum sunt dispuse prismele de smalț?",
+                answer: "Prismele de smalț sunt:<ul><li>Separate de <span class='highlight-yellow'>substanța interprismatică</span></li><li>Înconjurate de o <span class='highlight-yellow'>teacă a prismei</span></li><li>Dispuse în pachete dense care urmează un traiect curbat sau liniar</li></ul>"
+            },
+            {
+                question: "Care este dimensiunea prismelor de smalț?",
+                answer: "Prismele de smalț au un diametru de <span class='highlight-yellow'>4-8 μm</span>, fiind mai mici spre dentină și mai mari la suprafața smalțului. Lungimea lor variază în funcție de grosimea smalțului."
+            },
+            {
+                question: "Ce sunt striațiile transversale ale prismelor?",
+                answer: "Striațiile transversale sunt <span class='highlight-yellow'>discuri suprapuse</span>, vizibile pe axul lung al prismelor, reprezentând depunerea ritmică a matricei smalțului și mineralizarea sa."
+            },
+            {
+                question: "Ce reprezintă striile lui Retzius?",
+                answer: "Striile lui Retzius sunt <span class='highlight-yellow'>linii paralele</span>, întunecate și clare, care reflectă depunerea stratificată a smalțului. Ele urmează conturul morfologic al dintelui."
+            },
+            {
+                question: "Ce sunt perikymatiile?",
+                answer: "Perikymatiile sunt <span class='highlight-yellow'>șanțuri circulare</span>, paralele, prezente mai ales la coletul dinților, formate la joncțiunea striilor lui Retzius cu suprafața amelară."
+            },
+            {
+                question: "Cum variază traiectul striilor lui Retzius?",
+                answer: "Traiectul striilor lui Retzius este:<ul><li>Aproape perpendicular la colet</li><li>Oblic în ½ medie a coroanei</li><li>Vertical spre suprafața ocluzală/incizală</li></ul>"
+            },
+            {
+                question: "Ce reprezintă striile lui Retzius pe o secțiune transversală?",
+                answer: "Pe o secțiune transversală, striile lui Retzius apar sub formă de <span class='highlight-yellow'>cercuri concentrice</span>, paralele cu suprafața smalțului, similare liniilor de creștere ale arborilor."
+            },
+            {
+                question: "Din ce straturi este alcătuit smalțul?",
+                answer: "Smalțul este format din trei straturi:<ul><li><span class='highlight-yellow'>Strat intern aprismatic</span></li><li><span class='highlight-yellow'>Strat prismatic</span>, format din prisme de smalț și substanță interprismatică</li><li><span class='highlight-yellow'>Strat extern aprismatic</span></li></ul>"
+            },
+            {
+                question: "Ce sunt prismele de smalț? (Partea II)",
+                answer: "Prismele de smalț sunt <span class='highlight-yellow'>unitatea fundamentală</span> a smalțului, sub formă de cordoane înguste, mineralizate, care pornesc de la joncțiunea amelo-dentinară până la suprafață."
+            },
+            {
+                question: "Cum sunt dispuse prismele de smalț? (Partea II)",
+                answer: "Prismele sunt:<ul><li>Separate de <span class='highlight-yellow'>substanța interprismatică</span></li><li>Înconjurate de o teacă și dispuse în <span class='highlight-yellow'>pachete dense</span></li><li>Ordonate astfel încât să reziste la presiunile axiale</li></ul>"
+            },
+            {
+                question: "Care este dimensiunea și forma prismelor de smalț?",
+                answer: "Prismele au:<ul><li><span class='highlight-yellow'>Diametrul de 4-8 μm</span>, mai mic spre dentină și mai mare la suprafața smalțului</li><li>Forme polimorfe: poligonale, rotunde, ovalare sau în formă de gaură de cheie</li></ul>"
+            },
+            {
+                question: "Ce sunt striile lui Retzius? (Partea II)",
+                answer: "Striile lui Retzius sunt <span class='highlight-yellow'>linii paralele</span>, întunecate și clare, care reflectă formarea stratificată a smalțului și sunt vizibile ca cercuri concentrice pe secțiuni transversale."
+            },
+            {
+                question: "Ce sunt perikymatiile? (Partea II)",
+                answer: "Perikymatiile sunt <span class='highlight-yellow'>șanțuri circulare</span>, paralele, formate de striile lui Retzius la joncțiunea cu suprafața amelară, fiind mai evidente la coletul dintelui."
+            },
+            {
+                question: "Ce este smalțul nodos?",
+                answer: "Smalțul nodos este o structură particulară formată prin <span class='highlight-yellow'>întrepătrunderea prismelor</span> la nivelul suprafețelor ocluzale, incizale și cervicale, mărind rezistența smalțului la presiuni."
+            },
+            {
+                question: "Ce sunt striile lui Hunter-Schreger?",
+                answer: "Striile lui Hunter-Schreger sunt <span class='highlight-yellow'>benzi optice</span>, vizibile microscopic, alternate în zone clare (parazonii) și întunecate (diazonii), datorită secționării prismelor în planuri diferite."
+            },
+            {
+                question: "Cum influențează vârsta structura smalțului?",
+                answer: "Odată cu vârsta, smalțul suferă:<ul><li><span class='highlight-yellow'>Uzură</span>, ducând la subțierea stratului extern</li><li>Modificări de culoare prin încorporarea substanțelor colorante</li><li>Reducerea permeabilității</li><li>Creșterea concentrației de fluor</li></ul>"
+            },
+            {
+                question: "Ce modificări apar la smalț din cauza uzurii fizice?",
+                answer: "Uzura fizică poate cauza:<ul><li><span class='highlight-yellow'>Atriție</span> și abraziune fiziologică sau patologică</li><li>Subțierea smalțului, lăsând dentina să transpară</li></ul>"
+            },
+            {
+                question: "Ce determină uzura chimică a smalțului?",
+                answer: "Uzura chimică este cauzată de:<ul><li>Substanțe acide din alimentație</li><li>Regurgitații acide sau vomismente</li><li>Expuneri profesionale la substanțe chimice</li></ul>"
+            },
+            {
+                question: "Cum contribuie biofilmul bacterian la deteriorarea smalțului?",
+                answer: "Biofilmul bacterian determină fermentații acide care duc la carii, mai ales la pacienții cu <span class='highlight-yellow'>igienă orală deficitară</span> și consum ridicat de carbohidrați."
+            },
+            {
+                question: "Ce rol joacă orientarea prismelor în prepararea cavităților?",
+                answer: "Orientarea prismelor este esențială pentru a <span class='highlight-yellow'>rezista presiunilor</span> din timpul masticației și pentru a asigura succesul restaurărilor, în special cu materiale neadezive."
+            },
+            {
+                question: "Ce este dentina și care este originea sa?",
+                answer: "Dentina este un <span class='highlight-yellow'>țesut dur, calcificat</span>, de origine mezodermala, format prin mineralizarea matricei elaborate de odontoblaști. Ea acoperă toată lungimea dintelui, fiind protejată de smalț la coroană și de cement la rădăcină."
+            },
+            {
+                question: "Cum variază grosimea dentinei la dinții permanenți?",
+                answer: "Grosimea dentinei variază astfel:<ul><li><span class='highlight-yellow'>3-7 mm</span> la suprafața ocluzală a molarilor și premolarilor</li><li><span class='highlight-yellow'>3-5 mm</span> la marginile incizale și rădăcină</li><li><span class='highlight-yellow'>3-4 mm</span> la coletul dentar</li><li><span class='highlight-yellow'>1-3 mm</span> la apex</li></ul>"
+            },
+            {
+                question: "Care sunt caracteristicile culorii dentinei?",
+                answer: "Dentina are o culoare <span class='highlight-yellow'>alb-gălbuie</span> la dinții temporari și <span class='highlight-yellow'>galben deschis</span> la cei permanenți. Odată cu vârsta, culoarea devine mai închisă din cauza <span class='highlight-yellow'>senescenței dentinare</span>, iar stratul subțiat de smalț lasă dentina vizibilă."
+            },{
+                question: "Care este permeabilitatea dentinei și ce o determină?",
+                answer: "Dentina are o <span class='highlight-yellow'>permeabilitate crescută</span> comparativ cu smalțul, datorită prezenței canaliculelor dentinare care o traversează de la pulpă spre joncțiunea amelo-dentinară."
+            },
+            {
+                question: "Cum influențează permeabilitatea dentinei progresia cariei?",
+                answer: "Datorită permeabilității sale, toxinele bacteriene și acizii pot difuza rapid prin canaliculele dentinare spre pulpa dentară, <span class='highlight-yellow'>accelerând progresia cariei</span> și declanșând inflamația pulpară."
+            },
+            {
+                question: "Care este structura chimică a dentinei mature?",
+                answer: "Dentina conține:<ul><li><span class='highlight-yellow'>70% substanțe minerale</span> (în principal hidroxiapatită)</li><li><span class='highlight-yellow'>20% substanțe organice</span> (predominant colagen tip I)</li><li><span class='highlight-yellow'>10% apă</span></li></ul>"
+            },
+            {
+                question: "Ce sunt canaliculele dentinare?",
+                answer: "Canaliculele dentinare sunt <span class='highlight-yellow'>tuburi microscopice</span> care străbat dentina de la suprafața pulpară până la joncțiunea cu smalțul sau cementul, conținând prelungirile odontoblaștilor (fibrele Tomes) și fluid dentinar."
+            },
+            {
+                question: "Cum variază diametrul canaliculelor dentinare?",
+                answer: "Diametrul canaliculelor este de aproximativ <span class='highlight-yellow'>2.5 μm</span> lângă pulpă și scade la aproximativ <span class='highlight-yellow'>1.2 μm</span> în apropierea smalțului, rețeaua fiind mai densă spre camera pulpară."
+            },
+            {
+                question: "Ce este fluidul dentinar și ce rol are?",
+                answer: "Fluidul dentinar este un transudat al plasmei pulpare aflat în interiorul canaliculelor. Modificările de presiune ale acestui fluid stimulează receptorii nervoși, fiind mecanismul principal care explică <span class='highlight-yellow'>sensibilitatea dentinară</span> (teoria hidrodinamică a lui Brännström)."
+            },
+            {
+                question: "Ce este dentina peritubulară?",
+                answer: "Dentina peritubulară este un inel de dentină foarte mineralizată (<span class='highlight-yellow'>hipermineralizată</span>) care căptușește peretele intern al fiecărui canalicul dentinar."
+            },
+            {
+                question: "Ce este dentina intertubulară?",
+                answer: "Dentina intertubulară este masa principală de dentină situată <span class='highlight-yellow'>între canaliculele dentinare</span>. Este mai puțin mineralizată decât dentina peritubulară și conține rețeaua bogată de fibre de colagen."
+            },
+            {
+                question: "Ce reprezintă dentina primară?",
+                answer: "Dentina primară este dentina formată <span class='highlight-yellow'>înainte de erupția dintelui</span> și finalizarea formării rădăcinii. Formează grosimea majoritară a dintelui."
+            },
+            {
+                question: "Ce reprezintă dentina secundară (fiziologică)?",
+                answer: "Dentina secundară se depune <span class='highlight-yellow'>continuu și lent</span> pe tot parcursul vieții dintelui, după erupție, determinând reducerea progresivă a volumului camerei pulpare odată cu înaintarea în vârstă."
+            },
+            {
+                question: "Când și de ce se formează dentina terțiară (de reacție/reparativă)?",
+                answer: "Dentina terțiară se formează <span class='highlight-yellow'>localizat, ca răspuns la un stimul nociv</span> (carie, atriție, traumă, preparare cavitară), având rolul de a proteja pulpa dentară."
+            },
+            {
+                question: "Care este diferența dintre dentina de reacție și cea reparativă?",
+                answer: "<ul><li><span class='highlight-yellow'>Dentina de reacție:</span> formată de odontoblaștii preexistenți la stimuli moderați.</li><li><span class='highlight-yellow'>Dentina reparativă:</span> formată de odontoblaști de neoformație la stimuli puternici care au distrus odontoblaștii originali.</li></ul>"
+            },
+            {
+                question: "Ce sunt tracturile moarte (dead tracts)?",
+                answer: "Sunt canalicule dentinare goale, apărute în urma retracției sau morții prelungirilor odontoblastice, adesea din cauza cariilor. La examenul optic apar ca <span class='highlight-yellow'>benzi întunecate</span>."
+            },
+            {
+                question: "Ce este dentina sclerotică (transparentă)?",
+                answer: "Este dentina în care canaliculele dentinare s-au obliterat complet prin <span class='highlight-yellow'>depunere de cristale minerale</span>, formând un scut protector împotriva avansării cariei. Are un aspect translucid."
+            },
+            {
+                question: "Cum funcționează aderența materialelor compozite la dentină?",
+                answer: "Se bazează pe formarea unui <span class='highlight-yellow'>strat hibrid</span>, realizat prin demineralizarea parțială a dentinei (îndepărtarea mineralului și expunerea rețelei de colagen) și infiltrarea acesteia cu rășini adezive."
+            },
+            {
+                question: "Ce este stratul de smear layer (noroiul dentinar)?",
+                answer: "Este un strat rezidual de resturi organice și anorganice (<span class='highlight-yellow'>gros de 1-2 μm</span>) care acoperă suprafața dentinei în urma tăierii cu freza. Acesta blochează deschiderile canaliculelor dentinare."
+            },
+            {
+                question: "De ce trebuie îndepărtat sau modificat stratul de smear layer clinic?",
+                answer: "Pentru a permite agentului adeziv să pătrundă în canaliculele dentinare și în rețeaua de colagen, asigurând o <span class='highlight-yellow'>retenție micromecanică optimă</span> a restaurărilor fizionomice."
+            },
+            {
+                question: "Ce este cementul dentar?",
+                answer: "Cementul este un țesut conjunctiv calcificat, avascular, de origine mezodermică, care <span class='highlight-yellow'>acoperă rădăcina dintelui</span> și servește ca loc de inserție pentru fibrele ligamentului parodontal (fibrele Sharpey)."
+            },
+            {
+                question: "Care este compoziția chimică a cementului?",
+                answer: "Cementul este format din:<ul><li><span class='highlight-yellow'>45-50% substanțe minerale</span> (hidroxiapatită)</li><li><span class='highlight-yellow'>50-55% substanțe organice</span> (colagen) și apă</li></ul>Este cel mai puțin dur țesut dentar calcificat."
+            },
+            {
+                question: "Ce caracteristică majoră diferențiază cementul de dentină și os?",
+                answer: "Spre deosebire de os, cementul este <span class='highlight-yellow'>complet avascular</span> și nu are inervație proprie. De asemenea, în mod normal, el nu se remodelează continuu."
+            },
+            {
+                question: "Care sunt cele două tipuri principale de cement?",
+                answer: "Există două tipuri:<ul><li><span class='highlight-yellow'>Cement acelular</span> (primar)</li><li><span class='highlight-yellow'>Cement celular</span> (secundar)</li></ul>"
+            },
+            {
+                question: "Unde este localizat cementul acelular și ce rol are?",
+                answer: "Cementul acelular acoperă <span class='highlight-yellow'>jumătatea cervicală a rădăcinii</span>, se formează primul și are un rol principal în ancorarea fibrelor parodontale."
+            },
+            {
+                question: "Unde este localizat cementul celular și ce conține acesta?",
+                answer: "Acoperă <span class='highlight-yellow'>jumătatea apicală</span> a rădăcinii și zona de furcație. Conține celule numite <span class='highlight-yellow'>cementocite</span> (închise în lacune) și continuă să se depună pe parcursul vieții dintelui."
+            },
+            {
+                question: "Ce este hipercementoza?",
+                answer: "Reprezintă o <span class='highlight-yellow'>depunere excesivă de cement celular</span> la nivelul apexului rădăcinii, adesea ca răspuns compensator la uzura ocluzală severă sau la inflamații cronice periapicale."
+            },
+            {
+                question: "De ce cementul este rezistent la resorbție în tratamentele ortodontice?",
+                answer: "Datorită avascularității sale, cementul este <span class='highlight-yellow'>mai rezistent la presiune decât osul alveolar</span>, permițând deplasarea dintelui prin remodelarea osului fără a scurta semnificativ rădăcina."
+            },
+            {
+                question: "Care sunt particularitățile joncțiunii smalț-cement (JSC)?",
+                answer: "La nivelul JSC (coletul dentar) pot exista 3 situații:<ul><li><span class='highlight-yellow'>60%</span>: cementul acoperă puțin smalțul</li><li><span class='highlight-yellow'>30%</span>: se întâlnesc cap la cap</li><li><span class='highlight-yellow'>10%</span>: nu se ating (dentina e expusă, ducând la hipersensibilitate)</li></ul>"
+            },
+            {
+                question: "Ce rol de protecție are cementul?",
+                answer: "Cementul <span class='highlight-yellow'>sigilează canaliculele dentinare radiculare</span>, prevenind pătrunderea bacteriilor din punga parodontală în dentină și invers, și protejând astfel pulpa dentară."
+            },
+            {
+                question: "Ce este pulpa dentară?",
+                answer: "Pulpa dentară este singurul <span class='highlight-yellow'>țesut moale</span> al dintelui, de origine mezodermică, adăpostit în camera pulpară și canalele radiculare. Reprezintă 'inima' odontonului."
+            },
+            {
+                question: "Ce conține pulpa dentară?",
+                answer: "Pulpa conține țesut conjunctiv lax, celule (odontoblaști, fibroblaști, celule de apărare), un sistem vascular complex (vase de sânge și limfatice) și o rețea densă de <span class='highlight-yellow'>fibre nervoase</span>."
+            },
+            {
+                question: "Cum comunică pulpa dentară cu restul organismului?",
+                answer: "Comunicarea principală se face prin <span class='highlight-yellow'>foramenul apical</span> (orificiul de la vârful rădăcinii), pe unde intră pachetul vasculo-nervos. Există și canale accesorii/laterale."
+            },
+            {
+                question: "Care sunt zonele topografice ale pulpei dentare (de la exterior spre interior)?",
+                answer: "Structura periferică pulpară cuprinde:<ul><li><span class='highlight-yellow'>Stratul odontoblastic</span> (periferic)</li><li><span class='highlight-yellow'>Zona liberă de celule (Weil)</span></li><li><span class='highlight-yellow'>Zona bogată în celule</span></li><li><span class='highlight-yellow'>Miezul pulpar</span> (zona centrală, bogată în vase și nervi)</li></ul>"
+            },
+            {
+                question: "Ce rol au odontoblaștii și unde se situează?",
+                answer: "Sunt celule formatoare de dentină dispuse într-un singur strat la <span class='highlight-yellow'>periferia pulpei</span> (imediat sub dentină), trimițând prelungiri lungi (fibrele Tomes) în interiorul canaliculelor dentinare."
+            },
+            {
+                question: "Ce rol are plexul lui Raschkow?",
+                answer: "Este un <span class='highlight-yellow'>plex nervos dens</span>, situat în zona bogată în celule sub stratul odontoblastic. Conține fibre amielinice (durere surdă) și mielinice (durere ascuțită, rapidă)."
+            },
+            {
+                question: "Care sunt cele 4 funcții principale ale pulpei dentare?",
+                answer: "1. <span class='highlight-yellow'>Formativă</span> (produce dentina)<br>2. <span class='highlight-yellow'>Nutritivă</span> (hrănește dentina prin fluidul dentinar)<br>3. <span class='highlight-yellow'>Senzorială</span> (transmite senzația de durere)<br>4. <span class='highlight-yellow'>Defensivă/Reparatorie</span> (produce dentină terțiară și inflamație imună)"
+            },
+            {
+                question: "De ce durerea pulpară este mereu resimțită la fel, indiferent de stimul?",
+                answer: "Deoarece pulpa este dotată exclusiv cu <span class='highlight-yellow'>receptori pentru durere (nociceptori)</span>. Indiferent dacă stimulul este cald, rece, chimic sau mecanic, creierul îl interpretează strict ca senzație de durere."
+            },
+            {
+                question: "Ce particularitate prezintă circulația sangvină a pulpei (Pulpitis)?",
+                answer: "Pulpa se află într-un <span class='highlight-yellow'>spațiu închis inextensibil</span> (pereți duri de dentină). În caz de inflamație (pulpită), edemul crește masiv presiunea internă, comprimă vasele de sânge și cauzează durere atroce și, eventual, necroză pulpară."
+            },
+            {
+                question: "Cum influențează înaintarea în vârstă camera pulpară?",
+                answer: "Datorită depunerii continue de dentină secundară, volumul camerei pulpare și diametrul canalelor radiculare <span class='highlight-yellow'>se micșorează progresiv</span> odată cu vârsta."
+            },
+            {
+                question: "Ce modificări structurale apar în pulpa îmbătrânită?",
+                answer: "Odată cu vârsta:<ul><li>Scade numărul de celule (vascularizație și inervație reduse)</li><li>Crește cantitatea de fibre de colagen (<span class='highlight-yellow'>fibroză pulpară</span>)</li><li>Apar calcificări (denticuli/pulpoliți)</li></ul>"
+            },
+            {
+                question: "Ce sunt denticulii (pulpoliții)?",
+                answer: "Sunt <span class='highlight-yellow'>calcificări patologice</span> (pietre pulpare) apărute în interiorul camerei pulpare sau pe traiectul canalelor, putând bloca accesul acelor endodontice în timpul tratamentelor de canal."
+            },
+            {
+                question: "Care este importanța clinică a canalelor radiculare laterale/accesorii?",
+                answer: "Ele creează comunicări între pulpă și parodonțiul lateral/spațiul interradicular, permițând bacteriilor dintr-o infecție pulpară să cauzeze o <span class='highlight-yellow'>leziune parodontală</span> (sindrom endo-parodontal) și invers."
+            },
+            {
+                question: "De ce pulpa dentară tânără rezistă mai bine la inflamații decât cea adultă?",
+                answer: "La tineri, foramenul apical este larg deschis, permițând un <span class='highlight-yellow'>aflux sanguin masiv</span> pentru vindecare și preluarea exudatului inflamator fără a se strangula circulația imediat."
+            },
+            {
+                question: "Ce rol are aplicarea bazei izolatoare în cavitățile profunde?",
+                answer: "Baza izolatoare (ex. ionomer de sticlă) <span class='highlight-yellow'>protejează pulpa dentară</span> de șocurile termice, electrice și chimice transmise de materialele de obturație conductoare (amalgam, compozit)."
+            },
+            {
+                question: "Ce efect are uscarea excesivă a dentinei cu jetul de aer după preparare?",
+                answer: "Poate duce la deplasarea rapidă spre exterior a fluidului din canaliculele dentinare, fenomen care aspiră nucleul odontoblaștilor în tubuli (apoptoză) și cauzează <span class='highlight-yellow'>leziuni pulpare ireversibile</span>."
+            },
+            {
+                question: "Ce este deschiderea accidentală a camerei pulpare și cum se tratează?",
+                answer: "Este perforarea peretelui dentinar deasupra pulpei în timpul curățării cariei. Dacă pulpa e sănătoasă, se aplică <span class='highlight-yellow'>hidroxid de calciu (coafaj direct)</span> pentru a stimula formarea unei punți de dentină reparativă."
+            },
+            {
+                question: "De ce instrumentarea manuală a cimentului infectat trebuie făcută cu atenție (în boala parodontală)?",
+                answer: "Chiuretajul prea agresiv îndepărtează complet stratul subțire de cement, lăsând dentina radiculară expusă, ceea ce duce la o <span class='highlight-yellow'>hipersensibilitate severă</span> post-operatorie."
+            },
+            {
+                question: "Ce este resorbția radiculară externă?",
+                answer: "Este un proces patologic în care <span class='highlight-yellow'>cementul și dentina radiculară sunt distruse</span> de celule numite odontoclaste, frecvent declanșat de traumatisme severe, infecții cronice sau forțe ortodontice excesive."
+            },
+            {
+                question: "Care este relația dintre culoarea dintelui și vitalitatea pulpară?",
+                answer: "Un dinte vital are o anumită transluciditate și culoare caldă. Un dinte cu necroză pulpară (nerv mort) se <span class='highlight-yellow'>discromiază (devine gri-închis)</span> din cauza produșilor de descompunere a sângelui care pătrund în canaliculele dentinare."
+            },
+            {
+                question: "De ce este necesară fluorizarea topică a dinților proaspăt erupți?",
+                answer: "Imediat după erupție, smalțul prezintă o <span class='highlight-yellow'>maturare post-eruptivă</span>. În această etapă, smalțul absoarbe intens microelemente (precum fluorul) din salivă, scăzându-și solubilitatea la acizi."
+            },
+            {
+                question: "Ce sunt defectele cuneiforme (leziunile cervicale necarioase)?",
+                answer: "Sunt pierderi de țesut dur în forma literei V la nivelul coletului, apărute predominant din cauza <span class='highlight-yellow'>abfracției (stres ocluzal)</span> și abraziunii (periaj intempestiv), acolo unde smalțul este cel mai subțire."
+            },
+            {
+                question: "Care este concluzia generală clinică privind odontonul?",
+                answer: "Smalțul, dentina, pulpa și cementul nu funcționează independent. O agresiune asupra smalțului va declanșa un <span class='highlight-yellow'>răspuns coordonat în dentină și pulpă</span>, subliniind conceptul de complex morfo-funcțional indivizibil."
+            },{
+                question: "Ce este caria dentară în raport cu țesuturile dure?",
+                answer: "Caria dentară este un proces patologic cronic, localizat, care determină <span class='highlight-yellow'>demineralizarea</span> țesuturilor dure sub acțiunea acizilor produși de biofilmul bacterian în prezența carbohidraților."
+            },
+            {
+                question: "Care este pH-ul critic pentru demineralizarea smalțului și a dentinei?",
+                answer: "Demineralizarea începe când pH-ul scade sub anumite valori critice:<ul><li><span class='highlight-yellow'>Smalț:</span> pH 5.5</li><li><span class='highlight-yellow'>Dentină și Cement:</span> pH 6.2 - 6.7 (se demineralizează mult mai repede)</li></ul>"
+            },
+            {
+                question: "Cum se propagă caria în smalț (morfologia leziunii)?",
+                answer: "În smalț, leziunea carioasă are forma unui <span class='highlight-yellow'>con</span>. Pe suprafețele netede, baza conului este la exterior, iar vârful spre dentină. În șanțuri și fosete, vârful este la exterior și baza spre joncțiunea amelo-dentinară."
+            },
+            {
+                question: "Cum se propagă caria în dentină?",
+                answer: "Odată ajunsă la joncțiunea amelo-dentinară, caria se extinde lateral și avansează în profunzime, având tot o formă de con, dar cu <span class='highlight-yellow'>baza spre smalț și vârful spre pulpa dentară</span>."
+            },
+            {
+                question: "Care este diferența clinică dintre dentina infectată și cea afectată?",
+                answer: "<ul><li><span class='highlight-yellow'>Dentina infectată:</span> stratul superficial, moale, necrotic, cu bacterii (trebuie îndepărtată complet).</li><li><span class='highlight-yellow'>Dentina afectată:</span> stratul profund, demineralizat, dar fără bacterii, cu rețeaua de colagen intactă (poate fi păstrată și remineralizată).</li></ul>"
+            },
+            {
+                question: "Ce este o leziune incipientă de carie (White Spot Lesion)?",
+                answer: "Este prima manifestare clinică a cariei, apărând ca o <span class='highlight-yellow'>pată albă, cretoasă și mată</span> pe smalț, cauzată de demineralizarea subsuperficială, suprafața exterioară fiind încă intactă."
+            },
+            {
+                question: "Poate fi oprită din evoluție pata albă cretoasă?",
+                answer: "Da, leziunea este <span class='highlight-yellow'>reversibilă</span>. Prin igienă riguroasă și aplicare de fluor/calciu/fosfat, saliva poate remineraliza smalțul, pata devenind lucioasă și dură."
+            },
+            {
+                question: "Ce rol are saliva în menținerea integrității țesuturilor dure?",
+                answer: "Saliva are rol de <span class='highlight-yellow'>spălare mecanică</span>, tamponare a acizilor (efect buffer) și asigură o suprasaturare de ioni de calciu și fosfat necesari remineralizării continue a smalțului."
+            },
+            {
+                question: "Ce este atriția dentară?",
+                answer: "Atriția este uzura <span class='highlight-yellow'>fiziologică sau patologică (ex: bruxism)</span> a țesuturilor dure dentare, rezultată din contactul direct dinte-pe-dinte în timpul masticației sau parafuncțiilor."
+            },
+            {
+                question: "Ce este abraziunea dentară?",
+                answer: "Abraziunea este uzura mecanică a dinților cauzată de <span class='highlight-yellow'>factori externi (obiecte)</span>, cum ar fi periajul intempestiv cu periuțe dure, paste abrazive, sau obiceiuri vicioase (rosul creionului, pipa)."
+            },
+            {
+                question: "Ce este eroziunea dentară?",
+                answer: "Eroziunea este pierderea de substanță dură dentară printr-un <span class='highlight-yellow'>proces chimic (dizolvare acidă)</span> fără implicare bacteriană (ex: sucuri carbogazoase, citrice, reflux gastro-esofagian, bulimie)."
+            },
+            {
+                question: "Ce este abfracția dentară?",
+                answer: "Abfracția reprezintă pierderea de țesut dur la coletul dintelui sub formă de pană/V, cauzată de <span class='highlight-yellow'>stresul biomecanic și flexiunea dintelui</span> din cauza forțelor ocluzale excentrice."
+            },
+            {
+                question: "Ce este Amelogeneza imperfectă?",
+                answer: "Este o afecțiune <span class='highlight-yellow'>genetică</span> în care smalțul nu se formează corect, fiind subțire, moale, pigmentat sau absent, dentina subiacentă fiind normală."
+            },
+            {
+                question: "Ce este Dentinogeneza imperfectă?",
+                answer: "Este o anomalie <span class='highlight-yellow'>ereditară</span> a dentinei, care capătă o culoare gri-albăstruie sau opalescentă. Smalțul este normal dar se cioplește ușor deoarece dentina de dedesubt nu îi oferă un suport mecanic adecvat."
+            },
+            {
+                question: "Ce este fluoroza dentară?",
+                answer: "Este o displazie a smalțului cauzată de <span class='highlight-yellow'>ingestia excesivă de fluor</span> în timpul formării dinților, manifestată prin pete albe opace, sau în cazuri severe, pete maronii și smalț poros."
+            },
+            {
+                question: "De ce apar petele tetraciclinice?",
+                answer: "Administrarea de tetraciclină la femeia gravidă sau la copii în timpul odontogenezei duce la încorporarea antibioticului în țesuturile dure, cauzând o <span class='highlight-yellow'>colorație intrinsecă permanentă</span> (galben-cenușiu-brun)."
+            },
+            {
+                question: "Ce schimbare de paradigmă a apărut în prepararea cavităților (Black vs. Modern)?",
+                answer: "Principiul clasic al lui G.V. Black era <span class='highlight-yellow'>'extensia preventivă'</span> (sacrificiu mare de țesut sănătos). Astăzi se folosește principiul <span class='highlight-yellow'>'minim invaziv'</span>, păstrând cât mai mult țesut dur datorită materialelor adezive."
+            },
+            {
+                question: "Ce este bizotarea marginilor de smalț?",
+                answer: "Reprezintă tăierea oblică a prismelor de smalț la marginea cavității. Are rolul de a <span class='highlight-yellow'>crește suprafața de adeziune</span>, a asigura o trecere estetică și a expune prismele transversal pentru un gravaj acid optim."
+            },
+            {
+                question: "Ce este gravajul acid (acid etching)?",
+                answer: "Este aplicarea unui acid (frecvent <span class='highlight-yellow'>acid fosforic 37%</span>) pe suprafața dentară pentru a crea microporozități în smalț și a demineraliza suprafața dentinei, pregătind dintele pentru adeziune."
+            },
+            {
+                question: "Cum arată smalțul corect gravat acid și spălat/uscat?",
+                answer: "Un smalț corect gravat capătă un aspect <span class='highlight-yellow'>alb-cretos, mat și înghețat (frosty)</span>. Dacă este contaminat cu salivă în acest stadiu, procesul trebuie repetat."
+            },
+            {
+                question: "Cât timp se gravează smalțul comparativ cu dentina?",
+                answer: "În mod clasic:<ul><li><span class='highlight-yellow'>Smalț:</span> 15-30 secunde</li><li><span class='highlight-yellow'>Dentină:</span> maxim 10-15 secunde (supragravarea dentinei distruge ireversibil rețeaua de colagen)</li></ul>"
+            },
+            {
+                question: "Cum se realizează adeziunea la smalț?",
+                answer: "Adeziunea la smalț este pur <span class='highlight-yellow'>micromecanică</span>. Rășina adezivă curge în microporozitățile create de acid între prismele de smalț și polimerizează, formând prelungiri retentive (macrotags și microtags)."
+            },
+            {
+                question: "Ce rol are primerul în adeziunea la dentină?",
+                answer: "Dentinei îi este caracteristic un mediu umed. Primerul este o substanță hidrofilă care <span class='highlight-yellow'>înlocuiește apa</span> din rețeaua de colagen și prepară terenul pentru pătrunderea rășinii adezive hidrofobe."
+            },
+            {
+                question: "Ce este fenomenul de colaps al rețelei de colagen?",
+                answer: "Dacă dentina este <span class='highlight-yellow'>uscată excesiv</span> cu jetul de aer după gravajul acid, rețeaua de colagen expusă se prăbușește (colabează), împiedicând primerul și adezivul să mai pătrundă, anulând adeziunea."
+            },
+            {
+                question: "Ce este tehnica de 'Wet Bonding' (adeziune în mediu umed)?",
+                answer: "Este tehnica prin care, după spălarea acidului, dentina este lăsată <span class='highlight-yellow'>ușor umedă (strălucitoare)</span> pentru a menține rețeaua de colagen expansionată, permițând infiltrarea corectă a adezivului."
+            },
+            {
+                question: "Care este principala cauză a sensibilității post-operatorii la restaurările din compozit?",
+                answer: "Apare frecvent din cauza <span class='highlight-yellow'>sigilării incomplete a canaliculelor dentinare</span> (adeziune eșuată). Fluidul dentinar se mișcă liber, stimulând receptorii nervoși din pulpă la presiune sau variații termice."
+            },
+            {
+                question: "Ce este microinfiltrația marginală?",
+                answer: "Este pătrunderea fluidelor bucale și a bacteriilor la <span class='highlight-yellow'>interfața dintre dinte și materialul restaurator</span>, cauzată de contracția de polimerizare a compozitului sau adaptarea marginală deficitară."
+            },
+            {
+                question: "Cum previne medicul contracția de polimerizare a compozitului?",
+                answer: "Prin inserarea materialului compozit în <span class='highlight-yellow'>straturi oblice, incrementale (maxim 2 mm grosime)</span> și polimerizarea fiecărui strat separat."
+            },
+            {
+                question: "Ce avantaj major oferă Cimenturile Ionomere de Sticlă (CIS) referitor la țesuturile dure?",
+                answer: "CIS realizează o <span class='highlight-yellow'>adeziune chimică</span> directă la calciul din hidroxiapatita dintelui (fără a necesita gravaj acid și bonding) și <span class='highlight-yellow'>eliberează constant fluor</span>, având efect anticariogen."
+            },
+            {
+                question: "În ce strat dentar își face efectul anestezia locală?",
+                answer: "Anestezicul blochează transmiterea impulsului nervos strict în fibrele nervoase din <span class='highlight-yellow'>pulpa dentară</span> și din parodonțiu. Smalțul și dentina nu au inervație proprie și nu 'amorțesc', ele doar nu mai pot transmite stimulii la pulpă."
+            },
+            {
+                question: "Ce influență au curenții galvanici bucali asupra pulpei?",
+                answer: "Prezența în gură a două metale diferite (ex: amalgam și o coroană de aur) scăldate în salivă (electrolit) creează un curent electric (baterie). Acesta poate fi transmis prin dentină, provocând <span class='highlight-yellow'>șocuri dureroase (galvanism bucal)</span>."
+            },
+            {
+                question: "De ce trebuie rotunjite unghiurile interne la prepararea unei cavități?",
+                answer: "Spre deosebire de o cutie rigidă, dintele este supus unor forțe mari. Unghiurile ascuțite în dentină concentrează <span class='highlight-yellow'>stresul mecanic</span> și pot duce la fracturarea dintelui sub presiunea ocluzală."
+            },
+            {
+                question: "Ce se întâmplă cu pulpa dentară în urma unui traumatism acut (lovitură)?",
+                answer: "Din cauza edemului inflamator instalat brusc în camera pulpară închisă rigid, circulația sângelui la nivelul apexului se poate strangula, ducând la <span class='highlight-yellow'>moartea (necroza) pulpei</span>, chiar și fără a exista carie sau fractură vizibilă a dintelui."
+            },
+            {
+                question: "De ce molarii de minte erup uneori fără smalț pe anumite suprafețe?",
+                answer: "Este rezultatul unei <span class='highlight-yellow'>tulburări în organul smalțului</span> pe durata formării sale lente, ameloblastele oprindu-și activitatea prematur din cauza lipsei de spațiu sau inflamațiilor din sacul folicular."
+            },
+            {
+                question: "De ce un dinte tratat endodontic (fără nerv) devine casant?",
+                answer: "Prin extirparea pulpei, dintele pierde <span class='highlight-yellow'>aportul de apă și nutrienți (fluidul dentinar)</span>. Dentina se deshidratează treptat, își pierde reziliența (elasticitatea colagenului) și devine mult mai predispusă la fracturi verticale."
+            },
+            {
+                question: "Cum pot fi tratate petele de pe smalț (white spots sau fluoroze ușoare) fără freză?",
+                answer: "Printr-o tehnică modernă numită <span class='highlight-yellow'>infiltrarea rășinică (ex: tratamentul ICON)</span>. Smalțul poros este tratat cu un acid special și apoi infiltrat cu o rășină lichidă care blochează porozitățile și redă aspectul natural."
+            },
+            {
+                question: "De ce se recomandă sigilarea șanțurilor la dinții recent erupți?",
+                answer: "Deoarece șanțurile adânci au frecvent defecte de coalescență la baza lor (smalț neunit complet). Sigilantul izolează această <span class='highlight-yellow'>zonă vulnerabilă și retentivă</span> de mediul bucal, prevenind debutul cariei."
+            },
+            {
+                question: "Care este lecția clinică principală privind țesuturile dure dentare?",
+                answer: "Cunoașterea histologiei este baza stomatologiei. Tratamentul corect nu se face mecanic, ci <span class='highlight-yellow'>biomimetic</span>: respectând biologia smalțului, protejând vitalitatea pulpei prin dentină și simulând structurile naturale cu materiale moderne."
+            }
+        ];
+
+        let currentIndex = 0;
+        const questionEl = document.getElementById('questionText');
+        const answerEl = document.getElementById('answerText');
+        const revealBtn = document.getElementById('revealBtn');
+        const progressEl = document.getElementById('progressText');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+
+        function loadCard(index) {
+            if (!flashcards[index]) return;
+            answerEl.style.display = 'none';
+            revealBtn.style.display = 'block';
+            questionEl.innerHTML = flashcards[index].question;
+            answerEl.innerHTML = flashcards[index].answer;
+            progressEl.innerText = `${index + 1} / ${flashcards.length}`;
+            prevBtn.disabled = index === 0;
+            nextBtn.disabled = index === flashcards.length - 1;
+        }
+
+        function showAnswer() {
+            revealBtn.style.display = 'none';
+            answerEl.style.display = 'block';
+        }
+
+        function nextCard() {
+            if (currentIndex < flashcards.length - 1) {
+                currentIndex++;
+                loadCard(currentIndex);
+            }
+        }
+
+        function prevCard() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                loadCard(currentIndex);
+            }
+        }
+// Funcția de sărit la un anumit card
+        function jumpToCard() {
+            const inputEl = document.getElementById('jumpInput');
+            const targetCard = parseInt(inputEl.value); // Citește numărul băgat
+            
+            // Verifică dacă numărul e valid (între 1 și totalul de carduri)
+            if (targetCard >= 1 && targetCard <= flashcards.length) {
+                currentIndex = targetCard - 1; // Programarea începe numărătoarea de la 0
+                loadCard(currentIndex);
+                inputEl.value = ''; // Golește căsuța după ce a sărit
+            } else {
+                alert('Te rog introdu un număr valid între 1 și ' + flashcards.length);
+            }
+        }
+        window.onload = function() {
+            loadCard(currentIndex);
+        };
+// Paznicul care verifică ștampila de la Meniu
+        if (sessionStorage.getItem("isLoggedIn") !== "true") {
+            window.location.href = "index.html"; // Îl trimite la meniu dacă vrea să fenteze
+        } else {
+            document.getElementById('auth-overlay').style.display = 'none'; // Ascunde lăcatul automat dacă e logat
+        }
+    </script>
+</body>
+</html>

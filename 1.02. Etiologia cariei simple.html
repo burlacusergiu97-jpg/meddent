@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcards: Medicină Dentară</title>
+    <style>
+        :root {
+            --primary-color: #00a99d;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-main: #333333;
+            --text-muted: #666666;
+            --highlight: #f39c12;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .header { text-align: center; margin-bottom: 20px; color: var(--text-muted); }
+
+        .card-container {
+            background-color: var(--card-bg); width: 100%; max-width: 700px;
+            border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+            padding: 40px; min-height: 300px; display: flex; flex-direction: column;
+            justify-content: center; position: relative;
+        }
+
+        .question { font-size: 1.3em; font-weight: 600; text-align: center; margin-bottom: 30px; }
+        .answer { font-size: 1.1em; line-height: 1.6; display: none; border-top: 1px dashed #ccc; padding-top: 20px; }
+        .answer ul { padding-left: 20px; }
+        .answer li { margin-bottom: 10px; }
+        .highlight-yellow { color: var(--highlight); font-weight: bold; }
+        .highlight-green { color: var(--primary-color); font-weight: bold; }
+
+        .controls { display: flex; justify-content: center; gap: 15px; margin-top: 30px; width: 100%; max-width: 700px; }
+        button { padding: 12px 24px; font-size: 1em; font-weight: 600; border: none; border-radius: 8px; cursor: pointer; }
+        .btn-reveal { background-color: var(--primary-color); color: white; display: block; margin: 0 auto; margin-top: 20px; }
+        .btn-nav { background-color: #e0e6ed; color: var(--text-main); flex: 1; }
+        .btn-nav:disabled { opacity: 0.5; cursor: not-allowed; }
+        .progress { margin-top: 20px; font-weight: bold; color: var(--text-muted); }
+
+        /* AICI E PUS CORECT DESIGNUL PENTRU CĂSUȚA DE SĂRIT */
+        .jump-control { margin-top: 15px; display: flex; justify-content: center; gap: 10px; }
+        .jump-control input { width: 70px; padding: 8px; border: 2px solid #ccc; border-radius: 8px; text-align: center; font-size: 1em; outline: none; transition: 0.3s; }
+        .jump-control input:focus { border-color: var(--primary-color); }
+        .jump-control button { padding: 8px 15px; background-color: #34495e; color: white; font-size: 0.9em; border-radius: 8px; }
+        .jump-control button:hover { background-color: #2c3e50; }
+    </style>
+</head>
+<body>
+
+    <a href="index.html" style="position: absolute; top: 20px; left: 20px; text-decoration: none; background: #e0e6ed; color: #333; padding: 10px 15px; border-radius: 8px; font-weight: bold; z-index: 10000;">⬅️ Înapoi la Meniu</a>
+
+    <div class="header">
+        <h2>1.01. Țesuturile dure dentare</h2>
+    </div>
+
+    <div class="card-container" id="card">
+        <div class="question" id="questionText">Se încarcă...</div>
+        <button class="btn-reveal" id="revealBtn" onclick="showAnswer()">Afișează Răspunsul 👇</button>
+        <div class="answer" id="answerText"></div>
+    </div>
+
+    <div class="controls">
+        <button class="btn-nav" id="prevBtn" onclick="prevCard()">⏮ Precedentul</button>
+        <button class="btn-nav" id="nextBtn" onclick="nextCard()">Următorul ⏭</button>
+    </div>
+
+    <div class="progress" id="progressText"></div>
+
+    <div class="jump-control">
+        <input type="number" id="jumpInput" min="1" placeholder="Nr...">
+        <button onclick="jumpToCard()">Sari la card</button>
+    </div>
+
+    <script>
+        // Verificare parolă
+        if (sessionStorage.getItem("isLoggedIn") !== "true") {
+            window.location.href = "index.html"; 
+        }
+        const flashcards = [
+            // --- CALUPUL 1 (1 - 50) ---
+            {
+                question: "Care sunt factorii necesari pentru apariția procesului carios conform teoriei moderne?",
+                answer: "Teoria modernă evidențiază necesitatea acțiunii simultane a următorilor factori:<ul><li><span class='highlight-yellow'>Gazda:</span> calitatea structurilor dure dentare și saliva</li><li><span class='highlight-yellow'>Bacteriile acidogene:</span> colonizarea suprafeței dentare</li><li><span class='highlight-yellow'>Dieta alimentară:</span> hidrocarbonați fermentabili</li><li><span class='highlight-yellow'>Timpul de expunere</span> la acizi de fermentație</li></ul>"
+            },
+            {
+                question: "Cum influențează calitatea țesuturilor dure dentare apariția cariei?",
+                answer: "Apariția cariei este legată de:<ul><li>Structura și rezistența țesuturilor dure dentare</li><li>Factori care afectează <span class='highlight-yellow'>amelogeneza</span>, precum tulburările metabolice, avitaminozele, sau tulburările hormonale</li></ul>"
+            },
+            {
+                question: "Care sunt cele trei etape critice ale formării smalțului?",
+                answer: "Etapele critice ale formării smalțului sunt:<ul><li>Formarea <span class='highlight-yellow'>matricei organice</span></li><li><span class='highlight-yellow'>Mineralizarea</span> matricei organice</li><li>Maturarea <span class='highlight-yellow'>preeruptivă</span></li></ul>"
+            },
+            {
+                question: "Ce rol au vitaminele în formarea dinților?",
+                answer: "Vitaminele, în special <span class='highlight-yellow'>A</span>, <span class='highlight-yellow'>C</span> și <span class='highlight-yellow'>B</span>, influențează:<ul><li>Conformarea și mineralizarea dinților</li><li>Rezistența la agenții cariogeni</li></ul>"
+            },
+            {
+                question: "Care sunt efectele avitaminozelor asupra dinților?",
+                answer: "Avitaminozele pot cauza:<ul><li>Modificări distrofice dentare</li><li>Scăderea rezistenței la <span class='highlight-yellow'>agenții cariogeni</span></li></ul>"
+            },
+            {
+                question: "Ce rol au oligoelementele în dezvoltarea dinților?",
+                answer: "Oligoelementele precum bor, fluor, vanadiu, și stronțiu contribuie la:<ul><li>Dezvoltarea matricei organice a smalțului</li><li>Carioprotecție sau favorizarea leziunilor carioase</li></ul>"
+            },
+            {
+                question: "Cum influențează dieta dezvoltarea dinților?",
+                answer: "Deficiențele de nutrienți precum vitamine, proteine și lipide pot afecta:<ul><li>Formarea și mineralizarea smalțului</li><li>Rezistența smalțului la <span class='highlight-yellow'>atacurile carioase</span></li></ul>"
+            },
+            {
+                question: "De ce este smalțul primul afectat de acizii de fermentație?",
+                answer: "Smalțul este primul afectat deoarece are o structură mineralizată care este <span class='highlight-yellow'>vulnerabilă</span> la demineralizarea produsă de acizi"
+            },
+            {
+                question: "Cum pot factorii nutriționali influența dezvoltarea dinților?",
+                answer: "Elementele nutritive au un rol trofic asupra țesuturilor dure dentare, iar deficiențele pot duce la:<ul><li>Formarea unor <span class='highlight-yellow'>structuri deficitare</span></li><li>Creșterea cantității de substanțe organice din smalț</li></ul>"
+            },
+            {
+                question: "Ce efecte au fluorul, borul și molibdenul asupra dezvoltării smalțului?",
+                answer: "Fluorul, borul și molibdenul pot provoca:<ul><li>Rotunjirea vârfurilor cuspizilor</li><li>Lărgirea și reducerea profunzimii fosetelor și șanțurilor ocluzale</li><li>Îmbunătățirea cristalinității smalțului cu <span class='highlight-yellow'>cristale mai mari și mai puțin solubile</span></li><li>Diminuarea acumulării resturilor alimentare și scăderea incidenței cariei</li></ul>"
+            },
+            {
+                question: "Care este efectul seleniului asupra dinților?",
+                answer: "Consumul de alimente bogate în seleniu în perioada de formare a matricei organice a smalțului crește <span class='highlight-yellow'>semnificativ numărul leziunilor carioase</span>"
+            },
+            {
+                question: "Cum influențează glucidele formarea smalțului?",
+                answer: "Glucidele rafinate pot determina:<ul><li>Încorporarea unei cantități crescute de substanță organică în smalț</li><li>Formarea unui smalț <span class='highlight-yellow'>mai puțin mineralizat</span></li><li>Creșterea frecvenței cariei dentare prin mecanisme locale și sistemice</li></ul>"
+            },
+            {
+                question: "Care este rolul proteinelor în dezvoltarea smalțului?",
+                answer: "Proteinele contribuie la:<ul><li>Structurarea țesuturilor dure dentare</li><li>Micșorarea dimensiunii dinților și formarea de <span class='highlight-yellow'>fisuri de smalț profunde</span></li></ul>"
+            },
+            {
+                question: "Cum afectează deficitul de lipide formarea smalțului?",
+                answer: "Deficitul de lipide poate cauza:<ul><li>Aspect caracteristic <span class='highlight-yellow'>\"în fagure de miere\"</span> al smalțului</li><li>Leziuni severe ale ameloblastilor</li><li>O structură deficitară a substanței organice din smalț</li></ul>"
+            },
+            {
+                question: "Ce efecte au lipidele în perioada posteruptivă?",
+                answer: "În perioada posteruptivă, lipidele favorizează <span class='highlight-yellow'>carioprevenția</span> prin schimbarea proprietăților de suprafață ale smalțului, împiedicând depunerea biofilmului bacterian"
+            },
+            {
+                question: "Cum influențează bolile infecto-contagioase formarea dinților?",
+                answer: "Bolile infecto-contagioase, însoțite de <span class='highlight-yellow'>hipertermie</span>, pot provoca:<ul><li>Defecte structurale importante în smalț</li><li>Fragilitate crescută a țesuturilor dure dentare</li></ul>"
+            },
+            {
+                question: "Ce rol au microelementele în mineralizarea smalțului?",
+                answer: "Microelementele, precum calciul, fosfații, fluorul și magneziul, influențează:<ul><li>Structura și orientarea cristalelor de hidroxiapatită</li><li>Compoziția chimică a smalțului</li></ul>"
+            },
+            {
+                question: "Cum afectează carența în vitamina D dezvoltarea dinților?",
+                answer: "Carența în vitamina D poate cauza:<ul><li>Întârzierea dezvoltării și erupției dinților</li><li>Mineralizare deficitară a smalțului</li></ul>"
+            },
+            {
+                question: "Ce schimbări apar în smalț în etapa de maturare preeruptivă?",
+                answer: "În etapa de maturare preeruptivă, smalțul suferă:<ul><li>Scăderea substanței organice de la <span class='highlight-yellow'>15%</span> la <span class='highlight-yellow'>1-2%</span></li><li>Creșterea dimensiunii cristalelor de hidroxiapatită</li><li>Îmbunătățirea cristalinității prin încorporarea de <span class='highlight-yellow'>ioni de fluor</span></li><li>Modificări biochimice precum transformarea beta-keratinei în keratine propriu-zise și colagen</li></ul>"
+            },
+            {
+                question: "Ce rol are raportul calciu/fosfor în maturarea smalțului?",
+                answer: "Un <span class='highlight-yellow'>raport optim de calciu/fosfor</span> este esențial pentru mineralizarea corectă a smalțului în etapa preeruptivă"
+            },
+            {
+                question: "Cum contribuie dintele adult la mineralizarea smalțului?",
+                answer: "Dintele adult încorporează fosfați de calciu prin <span class='highlight-yellow'>schimburi osmotice</span> cu saliva, dar rata de încorporare scade odată cu vârsta"
+            },
+            {
+                question: "Cum influențează morfologia dintelui riscul de carie?",
+                answer: "Factorii morfologici care cresc riscul de carie includ:<ul><li>Șanțuri ocluzale adânci și înguste</li><li>Fosete adânci vestibulare, orale sau palatinale</li><li>Poziții vicioase, ectopice sau înghesuiri dentare</li></ul>"
+            },
+            {
+                question: "Cum afectează pozițiile vicioase ale dinților acumularea biofilmului?",
+                answer: "Pozițiile vicioase, rotațiile și incongruențele dento-alveolare reduc <span class='highlight-yellow'>autocurățirea</span>, favorizând acumularea biofilmului bacterian și resturilor alimentare"
+            },
+            {
+                question: "Ce constituie lichidul bucal?",
+                answer: "Lichidul bucal este format din:<ul><li><span class='highlight-yellow'>Salivă</span>, produsă de glandele salivare principale și accesorii</li><li>Lichide din transudatul mucoasei bucale și secreția din șanțul gingival</li><li>Elemente rezultate din degradarea resturilor alimentare</li><li><span class='highlight-yellow'>Mucus nazo-faringian</span> și regurgitat gastric</li><li>Lichide de pasaj (apă sau alte băuturi)</li></ul>"
+            },
+            {
+                question: "Ce rol joacă lichidul bucal în protecția la carie?",
+                answer: "Lichidul bucal contribuie la protecția împotriva cariei prin:<ul><li>Factorii <span class='highlight-yellow'>imunitari</span> și <span class='highlight-yellow'>neimunitari</span> sintetizați de glandele salivare</li><li>Reglarea calității și cantității salivei pentru prevenirea demineralizării</li></ul>"
+            },
+            {
+                question: "Cum diferă permeabilitatea smalțului la tineri față de adulți?",
+                answer: "La tineri, smalțul este mai <span class='highlight-yellow'>permeabil</span>, ceea ce favorizează o demineralizare mai rapidă și o rezistență scăzută la atacul acid, mai ales în zonele hipoplazice"
+            },
+            {
+                question: "Care este legătura dintre inflamația gingivală și lichidul bucal?",
+                answer: "Inflamația gingivală crește secreția din <span class='highlight-yellow'>șanțul gingival</span> și pungile parodontale, afectând compoziția lichidului bucal"
+            },
+            {
+                question: "De ce este saliva importantă în prevenirea cariei dentare?",
+                answer: "Saliva protejează împotriva cariei prin:<ul><li>Neutralizarea acizilor prin <span class='highlight-yellow'>tamponare</span></li><li>Inhibarea demineralizării și stimularea <span class='highlight-yellow'>remineralizării</span></li></ul>"
+            },
+            {
+                question: "Cum contribuie saliva la autocurățirea suprafețelor dentare?",
+                answer: "Saliva ajută la autocurățirea suprafețelor dentare prin <span class='highlight-yellow'>spălarea mecanică</span> a resturilor alimentare și reducerea acumulării plăcii bacteriene"
+            },
+            {
+                question: "Ce factori influențează compoziția salivei?",
+                answer: "Compoziția salivei este influențată de:<ul><li>Originea sa (glande salivare)</li><li>Fluxul salivar</li><li>Tipul alimentelor consumate</li><li>Prezența bacteriilor și a resturilor celulare</li><li>Factori individuali</li></ul>"
+            },
+            {
+                question: "Cum se diferențiază secreția salivară?",
+                answer: "Secreția salivară este de două tipuri:<ul><li><span class='highlight-yellow'>Stimulate:</span> influențată de factori alimentari sau nealimentari, cu un ritm de <span class='highlight-yellow'>1-3 ml/minut</span></li><li><span class='highlight-yellow'>De repaus:</span> prezentă între mese și noaptea, cu un ritm de <span class='highlight-yellow'>0,2-0,3 ml/minut</span></li></ul>"
+            },
+            {
+                question: "Care sunt valorile considerate hiposialie?",
+                answer: "Hiposialia este definită ca:<ul><li>Secreție stimulată sub <span class='highlight-yellow'>0,7 ml/minut</span></li><li>Secreție de repaus sub <span class='highlight-yellow'>0,1 ml/minut</span></li></ul>"
+            },
+            {
+                question: "Ce este filmul salivar?",
+                answer: "Filmul salivar este un strat de <span class='highlight-yellow'>0,01-0,1 mm</span> format pe suprafața dentară și mucoasele orale, aflat în permanentă mișcare cu o viteză de <span class='highlight-yellow'>0,8-8 mm/minut</span>"
+            },
+            {
+                question: "Care este rolul fluxului salivar în protecția dentară?",
+                answer: "Fluxul salivar contribuie la:<ul><li>Îndepărtarea mecanică a resturilor alimentare</li><li>Diluarea enzimelor din mediu</li><li>Eliminarea acizilor din biofilmul bacterian</li><li>Reducerea acumulării de floră microbiană pe suprafețele dentare</li></ul>"
+            },
+            {
+                question: "Cum influențează vâscozitatea salivei formarea plăcii bacteriene?",
+                answer: "O salivă <span class='highlight-yellow'>vâscoasă</span> favorizează depunerea plăcii bacteriene, în timp ce o salivă <span class='highlight-yellow'>mai puțin vâscoasă</span> împiedică acumulările de microorganisme și resturi alimentare"
+            },
+            {
+                question: "Cum variază vâscozitatea salivei în funcție de glandele salivare?",
+                answer: "Vâscozitatea salivei comparativ cu apa este:<ul><li><span class='highlight-yellow'>1,5</span> pentru saliva glandei parotide</li><li><span class='highlight-yellow'>3,4</span> pentru saliva glandei submaxilare</li><li><span class='highlight-yellow'>13,4</span> pentru saliva glandei sublinguale</li></ul>"
+            },
+            {
+                question: "Ce este timpul de clearance al salivei?",
+                answer: "Timpul de clearance este intervalul necesar pentru ca o substanță introdusă în cavitatea orală să fie diluată până la revenirea secreției salivare la nivelul de repaus. Este <span class='highlight-yellow'>invers proporțional cu intensitatea secreției salivare</span>"
+            },
+            {
+                question: "Care sunt variațiile topografice ale timpului de clearance?",
+                answer: "Timpul de clearance este mai mare în zonele de stagnare a salivei, cum ar fi:<ul><li>Fața vestibulară a dinților frontali superiori</li><li>Fața vestibulară a molarilor inferiori</li></ul>"
+            },
+            {
+                question: "Ce cantitate de salivă secretă copiii comparativ cu adulții?",
+                answer: "La copiii până la <span class='highlight-yellow'>8-10 ani</span>, secreția salivară este mai mare decât la adulți, după care devine similară"
+            },
+            {
+                question: "Care este diferența între secreția salivară la bărbați și femei?",
+                answer: "Bărbații au o rată a secreției salivare <span class='highlight-yellow'>mai mare</span> decât femeile, atât pentru secreția stimulată, cât și pentru cea de repaus"
+            },
+            {
+                question: "De ce este important timpul de clearance al salivei?",
+                answer: "Timpul de clearance trebuie să fie:<ul><li><span class='highlight-yellow'>Scurt</span> pentru substanțele ce favorizează caria dentară</li><li><span class='highlight-yellow'>Lung</span> pentru substanțele carioprotectoare, precum fluorul sau clorhexidina</li></ul>"
+            },
+            {
+                question: "Care sunt cele trei tipuri de sisteme tampon ale salivei?",
+                answer: "Sistemele tampon ale salivei sunt:<ul><li><span class='highlight-yellow'>Sistemul tampon al bicarbonaților:</span> cel mai eficient, cu capacitate maximă la pH 6</li><li><span class='highlight-yellow'>Sistemul tampon al fosfaților:</span> eficient la pH 6,8-7,2, mai ales în saliva de repaus</li><li><span class='highlight-yellow'>Sistemul tampon al proteinelor și glicoproteinelor:</span> activ la pH 4,5, important în zone unde celelalte sisteme nu sunt active</li></ul>"
+            },
+            {
+                question: "Cum influențează fluxul salivar capacitatea tampon?",
+                answer: "Fluxul salivar puternic:<ul><li>Crește capacitatea tampon</li><li>Diminuează aciditatea orală, mai ales în timpul zilei</li><li>Capacitatea tampon scade noaptea din cauza secreției salivare reduse</li></ul>"
+            },
+            {
+                question: "Cum influențează stările fiziologice capacitatea tampon a salivei?",
+                answer: "Stările fiziologice precum graviditatea reduc bicarbonatul la sfârșitul sarcinii, dar acesta crește imediat după naștere. Substanțele medicamentoase contraceptive pot <span class='highlight-yellow'>crește capacitatea tampon</span>"
+            },
+            {
+                question: "Ce proprietăți antimicrobiene are saliva?",
+                answer: "Saliva acționează antimicrobian prin:<ul><li><span class='highlight-yellow'>Inhibarea metabolismului</span> microorganismelor</li><li><span class='highlight-yellow'>Inhibarea aderenței</span> acestora</li><li><span class='highlight-yellow'>Suprimarea</span> anumitor microorganisme</li></ul>"
+            },
+            {
+                question: "Cum reglează saliva pH-ul cavității bucale?",
+                answer: "Saliva reglează pH-ul prin <span class='highlight-yellow'>sistemele sale tampon</span>, care neutralizează aciditatea și mențin echilibrul ecologic al cavității bucale"
+            },
+            {
+                question: "Ce funcții îndeplinește saliva în cavitatea bucală?",
+                answer: "Funcțiile salivei includ:<ul><li>Reglarea pH-ului</li><li>Menținerea echilibrului ecologic</li><li>Îndepărtarea resturilor alimentare și particulelor străine</li></ul>"
+            },
+            {
+                question: "Cum influențează reologia bucală capacitatea tampon a salivei?",
+                answer: "Reologia bucală, proprietatea lichidului bucal de a curge, asigură <span class='highlight-yellow'>distribuirea filmului salivar</span> în toate zonele unde trebuie să acționeze sistemele tampon"
+            },
+            {
+                question: "Cum afectează metabolismul filmului salivar capacitatea tampon?",
+                answer: "Metabolismul filmului salivar implică pierderea de <span class='highlight-yellow'>CO2</span> și <span class='highlight-yellow'>CO3</span>, ceea ce necesită refacerea constantă a compoziției salivei pentru menținerea capacității tampon"
+            },
+            {
+                question: "Cum influențează intensitatea secreției salivare pH-ul bucal?",
+                answer: "O secreție salivară puternică <span class='highlight-yellow'>scade aciditatea orală</span>, iar o secreție redusă, mai ales noaptea, favorizează un pH mai acid"
+            },
+// --- CALUPUL 2 (51 - 100) ---
+            {
+                question: "De ce este sistemul tampon al bicarbonaților cel mai eficient?",
+                answer: "Sistemul tampon al bicarbonaților este cel mai eficient deoarece are <span class='highlight-yellow'>capacitatea maximă la pH 6</span> și este influențat direct de fluxul salivar."
+            },
+            {
+                question: "Care sunt mecanismele prin care lichidul bucal are un rol cariopreventiv?",
+                answer: "Lichidul bucal previne caria prin:<ul><li>Scurtarea timpului de clearance al alimentelor fermentabile și microorganismelor cariogene</li><li>Tamponarea acidității bucale prin <span class='highlight-yellow'>sisteme tampon</span> și substanțe alcaline (sialina, uree)</li><li>Inhibarea metabolismului bacterian și prevenirea colonizării smalțului</li><li>Saturarea biofilmului bacterian cu substanțe minerale care protejează smalțul</li><li>Ajutarea remineralizării proceselor carioase incipiente</li></ul>"
+            },
+            {
+                question: "De ce nu este caria dentară considerată o boală de nutriție?",
+                answer: "Caria dentară nu este o boală de nutriție, dar este strâns legată de dietă, în special de <span class='highlight-yellow'>hidrații de carbon</span>, care joacă un rol decisiv în geneza cariei dentare."
+            },
+            {
+                question: "Care este rolul alimentației în perioada preeruptivă și posteruptivă?",
+                answer: "Alimentația contribuie:<ul><li><span class='highlight-yellow'>Preeruptiv:</span> prin formarea țesuturilor dure dentare și a salivei</li><li><span class='highlight-yellow'>Posteruptiv:</span> prin furnizarea glucidelor care favorizează acțiunea microbian-enzimatică</li></ul>"
+            },
+            {
+                question: "Cum influențează hidrocarbonatele apariția cariei dentare?",
+                answer: "Hidrocarbonatele sunt esențiale pentru apariția cariei prin:<ul><li>Contactul direct cu dintele și biofilmul bacterian</li><li>Furnizarea de acizi prin acțiunea microbiană</li></ul>"
+            },
+            {
+                question: "Cum afectează schimbarea dietei riscul de carie?",
+                answer: "Trecerea de la o dietă săracă la una <span class='highlight-yellow'>bogată în hidrați de carbon</span> crește riscul de carie, conform studiilor statistice și experimentale."
+            },
+            {
+                question: "Cum influențează gradul de rafinare al alimentelor riscul de carie?",
+                answer: "Alimentele rafinate, cu un conținut de glucide de <span class='highlight-yellow'>50-100%</span>, sunt mai cariogene decât cele naturale, care conțin <span class='highlight-yellow'>20-25%</span> glucide."
+            },
+            {
+                question: "Cât de important este momentul consumului de hidrocarbonate?",
+                answer: "Consumul de hidrocarbonate între mese crește incidența cariei dentare, deoarece nu beneficiază de efectul protector al fluxului salivar activ în timpul meselor principale."
+            },
+            {
+                question: "De ce este contactul hidrocarbonatelor cu dintele esențial pentru apariția cariei?",
+                answer: "Contactul direct permite hidrocarbonatelor să intre în reacție cu biofilmul bacterian, producând acizi care determină <span class='highlight-yellow'>demineralizarea smalțului</span>."
+            },
+            {
+                question: "Cum contribuie lipidele și proteinele la prevenirea cariei dentare?",
+                answer: "Proteinele și lipidele au un rol redus în favorizarea cariei dentare și pot contribui la <span class='highlight-yellow'>carioprevenție</span> prin lipsa lor de nocivitate asupra dinților."
+            },
+            {
+                question: "Cum influențează proprietățile fizice și chimice ale alimentelor procesul carios?",
+                answer: "Proprietățile alimentelor condiționează mediul în care se dezvoltă caria, influențând acumularea biofilmului și <span class='highlight-yellow'>producția de acizi</span>."
+            },
+            {
+                question: "Care este raportul optim dintre componentele dietei pentru prevenirea cariei?",
+                answer: "Un raport echilibrat între <span class='highlight-yellow'>glucide, lipide și proteine</span> este esențial pentru reducerea susceptibilității la carie și favorizarea carioprevenției."
+            },
+            {
+                question: "De ce este important timpul de staționare al hidraților de carbon?",
+                answer: "Timpul de staționare al hidraților de carbon influențează efectul lor cariogen. Alimentele cu un timp mai lung de stagnare pe suprafețele dentare sunt mai cariogene."
+            },
+            {
+                question: "Care factori influențează timpul de clearance al hidraților de carbon?",
+                answer: "Factori care influențează timpul de clearance:<ul><li>Mărimea și consistența particulelor alimentare</li><li>Solubilitatea în lichidul bucal</li><li>Secreția salivară indusă de alimente</li><li>Textura și gustul alimentelor</li><li>Retentivitatea naturală sau artificială ale dinților și arcadelor</li><li>Capacitatea părților moi de a curăța suprafețele dentare</li></ul>"
+            },
+            {
+                question: "Ce factori favorizează prelungirea timpului de clearance?",
+                answer: "Prelungirea timpului de clearance este favorizată de:<ul><li>Ritmul scăzut de secreție salivară</li><li>Vâscozitatea crescută a salivei</li><li>Factori de retenție alimentară, cum ar fi carii sau restaurări defectuoase</li></ul>"
+            },
+            {
+                question: "Cum poate fi scurtat timpul de clearance?",
+                answer: "Timpul de clearance poate fi scurtat prin:<ul><li>Secreție salivară abundentă, stimulată de alimente dure, aromate</li><li>Consum de alimente detergente, cum ar fi legume și fructe crude</li><li>Consum de brânzeturi, nuci și alune bogate în calciu și fosfați</li><li>Utilizarea gumei de mestecat fără zahăr</li><li>Periaj dentar imediat după mese</li></ul>"
+            },
+            {
+                question: "Ce condiții favorizează creșterea microorganismelor în cavitatea orală?",
+                answer: "Creșterea microorganismelor este favorizată de:<ul><li>Temperatura optimă și umiditate ridicată</li><li>Substrat nutritiv bogat</li><li>Condiții de aero- și anaerobioză</li><li>pH variat</li></ul>"
+            },
+            {
+                question: "Ce este biofilmul bacterian?",
+                answer: "Biofilmul bacterian este un <span class='highlight-yellow'>sistem ecologic microbian</span>, bine adaptat mediului bucal, format din microorganisme unite printr-o matrice organică. Este un depozit moale care aderă la suprafețele dentare și alte structuri din cavitatea bucală."
+            },
+            {
+                question: "Care este diferența dintre biofilmul bacterian și materia albă?",
+                answer: "Biofilmul bacterian:<ul><li>Aderă ferm la suprafețele dentare și nu poate fi îndepărtat prin spălare simplă</li></ul>Materia albă:<ul><li>Este un strat de bacterii, leucocite și celule epiteliale care se îndepărtează ușor cu un spray de apă</li></ul>"
+            },
+            {
+                question: "Cum afectează consistența alimentelor cariogenitatea?",
+                answer: "Alimentele dure, cu particule mari, stimulează fluxul salivar și reduc timpul de staționare, fiind mai puțin cariogene. Alimentele moi, cu particule mici, au un timp mai lung de stagnare, crescând riscul cariogen."
+            },
+            {
+                question: "Care este rolul vâscozității și aderenței alimentelor în apariția cariei?",
+                answer: "Alimentele cu vâscozitate și aderență mare cresc timpul de staționare pe suprafețele dentare, favorizând acumularea biofilmului bacterian și riscul de carie."
+            },
+            {
+                question: "Cum influențează alimentele detergente sănătatea dentară?",
+                answer: "Alimentele detergente, precum legumele și fructele crude, ajută la:<ul><li>Reducerea timpului de clearance</li><li>Curățarea suprafețelor dentare prin proprietăți mecanice</li></ul>"
+            },
+            {
+                question: "De ce este biofilmul bacterian considerat factorul principal al cariei?",
+                answer: "Biofilmul bacterian este principalul factor al cariei deoarece:<ul><li>Produce acizi care demineralizează smalțul</li><li>Aderă ferm la suprafețele dentare, fiind dificil de îndepărtat</li></ul>"
+            },
+            {
+                question: "Unde poate fi localizat biofilmul bacterian?",
+                answer: "Biofilmul bacterian poate fi localizat:<ul><li><span class='highlight-yellow'>Supragingival:</span> pe suprafața vestibulară și orală a dinților, în șanțuri, fosete, pe coroanele clinice și marginea gingivală</li><li><span class='highlight-yellow'>Subgingival:</span> în șanțul gingival și pungile parodontale, vizibil doar cu substanțe speciale sau sondă dentară</li></ul>"
+            },
+            {
+                question: "Cum diferă biofilmul bacterian supragingival de cel subgingival?",
+                answer: "Biofilmul supragingival:<ul><li>Este vizibil când grosimea depășește un anumit prag, devenind alb sau galben</li><li>Se poate colora cu substanțe revelatoare de placă</li></ul>Biofilmul subgingival:<ul><li>Nu este vizibil cu ochiul liber</li><li>Este detectabil doar prin metode specifice</li></ul>"
+            },
+            {
+                question: "Care sunt factorii ce influențează rata de formare a biofilmului?",
+                answer: "Rata de formare a biofilmului este influențată de:<ul><li>Dieta alimentară</li><li>Cantitatea și calitatea salivei</li><li>Vârsta pacientului</li><li>Igiena orală</li><li>Aranjamentul dinților pe arcade</li><li>Prezența afecțiunilor generale</li></ul>"
+            },
+            {
+                question: "Care sunt etapele formării biofilmului bacterian?",
+                answer: "Etapele formării biofilmului includ:<ul><li>Formarea unei <span class='highlight-yellow'>pelicule primare</span> pe suprafețele dentare</li><li>Colonizarea bacteriană <span class='highlight-yellow'>inițială</span> a peliculei</li><li>Colonizarea <span class='highlight-yellow'>secundară</span> sau maturarea plăcii bacteriene</li></ul>"
+            },
+            {
+                question: "Ce este pelicula primară?",
+                answer: "Pelicula primară este o peliculă organică formată pe suprafețele dentare, mucoasa orală și restaurări, compusă din:<ul><li>Glicoproteine salivare</li><li>Lichid crevicular</li><li>Resturi celulare și produse de metabolism</li></ul>"
+            },
+            {
+                question: "Când începe formarea inițială a biofilmului?",
+                answer: "Formarea biofilmului începe la <span class='highlight-yellow'>aproximativ 2 ore</span> după apariția peliculei primare. După 2 zile, biofilmul își dublează masa, iar coloniile devin stabile în 21 de zile."
+            },
+            {
+                question: "Cum aderă bacteriile la peliculă?",
+                answer: "Bacteriile aderă prin:<ul><li><span class='highlight-yellow'>Pili sau fimbrii:</span> formațiuni tubulare rigide care facilitează atașarea</li><li>Receptori specifici de suprafață și enzime (adezine)</li><li>Mecanisme hidrofobe</li></ul>"
+            },
+            {
+                question: "Cum influențează zaharoza colonizarea bacteriană?",
+                answer: "Zaharoza stimulează colonizarea bacteriană prin activarea enzimelor adezive, precum <span class='highlight-yellow'>glicoziltransferaza</span>, care produce glucan pe suprafața dinților."
+            },
+            {
+                question: "Ce rol joacă glicoziltransferaza în formarea biofilmului?",
+                answer: "Glicoziltransferaza este o enzimă care facilitează adeziunea bacteriilor pe suprafața dentară, producând glucan în prezența zaharozei."
+            },
+            {
+                question: "Ce caracteristici are pelicula primară inițială?",
+                answer: "Pelicula primară inițială:<ul><li>Este lipsită de microorganisme în primele ore</li><li>Are o grosime de <span class='highlight-yellow'>0,5-3 μm</span></li><li>Se formează prin absorbția proteinelor salivare pe suprafața hidroxiapatitei</li></ul>"
+            },
+            {
+                question: "Cum devine biofilmul bacterian stabil?",
+                answer: "Biofilmul bacterian devine stabil în <span class='highlight-yellow'>21 de zile</span>, când coloniile bacteriene coalescente ating o masă și structură constantă."
+            },
+            {
+                question: "Ce caracterizează adeziunea bacteriană în biofilm?",
+                answer: "Adeziunea bacteriană este caracterizată de:<ul><li>Fenomenul de <span class='highlight-yellow'>recunoaștere specifică</span></li><li>Colonizarea selectivă de bacterii precum <span class='highlight-yellow'>Streptococul mutans</span>, în timp ce Streptococul salivarius colonizează limitat biofilmul</li></ul>"
+            },
+            {
+                question: "Cum contribuie Streptococul mutans la formarea biofilmului?",
+                answer: "Streptococul mutans contribuie prin:<ul><li>Sinteza de <span class='highlight-yellow'>glucan</span> (factor de aderență) și <span class='highlight-yellow'>fructan</span> (sursă de energie)</li><li>Formarea unei rețele de filamente polizaharidice numite <span class='highlight-yellow'>glicocalix</span>, care facilitează adeziunea și colonizarea stabilă</li></ul>"
+            },
+            {
+                question: "Ce se întâmplă dacă zaharoza este înlocuită cu alți carbohidrați?",
+                answer: "Înlocuirea zaharozei cu maltoză, glucoză sau fructoză determină formarea unor polizaharizi solubili, ducând la o peliculă <span class='highlight-yellow'>subțire, instabilă</span> și lipsită de nocivitate."
+            },
+            {
+                question: "Ce rol are glicocalixul în biofilm?",
+                answer: "Glicocalixul:<ul><li>Oferă protecție bacteriilor împotriva fagocitozei și anticorpilor</li><li>Permite dezvoltarea cantitativă și calitativă a biofilmului</li><li>Servește ca substrat nutritiv pentru bacterii</li></ul>"
+            },
+            {
+                question: "Care sunt componentele adăugate biofilmului matur?",
+                answer: "Biofilmul matur include:<ul><li>Materiale anorganice (calciu, fosfor, potasiu, sodiu, magneziu)</li><li>Hidrați de carbon ca substrat fermentabil</li><li>Enzime (proteaze, sulfataze, colagenaze, hialuronidază)</li><li>Acizi (lactic, propionic)</li></ul>"
+            },
+            {
+                question: "Cât durează maturizarea biofilmului bacterian?",
+                answer: "Biofilmul bacterian ajunge la maturitate în <span class='highlight-yellow'>30 de zile</span> de la colonizarea peliculei primare."
+            },
+            {
+                question: "Ce bacterii colonizează diferite zone ale cavității orale?",
+                answer: "Colonizarea specifică include:<ul><li><span class='highlight-yellow'>Mucoasa orală:</span> Streptococcus mitis, sanguis, salivarius</li><li><span class='highlight-yellow'>Mucoasa linguală:</span> Streptococul salivarius, mutans, sanguis</li><li><span class='highlight-yellow'>Șanțul gingival:</span> Fusobacterium, spirochete, actinomyces</li><li><span class='highlight-yellow'>Leziuni carioase:</span> Streptococul mutans, lactobacili (în dentină), actinomyces (radiculare)</li></ul>"
+            },
+            {
+                question: "Care sunt alți constituenți ai biofilmului matur?",
+                answer: "Biofilmul matur mai conține:<ul><li>Celule epiteliale în diferite stadii de integritate</li><li>Leucocite cu grade diferite de vitalitate</li><li>Eritrocite, în cazul inflamației gingivale ulcerate</li><li>Particule alimentare și protozoare (Entamoeba, Trichomonas)</li></ul>"
+            },
+            {
+                question: "Ce factori determină cantitatea de acizi în biofilm?",
+                answer: "Cantitatea de acizi depinde de:<ul><li>Numărul de germeni și activitatea enzimatică a acestora</li><li>Cantitatea de substrat metabolizabil</li><li>Prezența resturilor alimentare</li></ul>"
+            },
+            {
+                question: "De ce este biofilmul bacterian rezistent la apărarea imună?",
+                answer: "Biofilmul este rezistent deoarece:<ul><li>Glicocalixul împiedică fagocitoza de către leucocite</li><li>Protejează bacteriile împotriva anticorpilor</li></ul>"
+            },
+            {
+                question: "Ce efect au polizaharizii extracelulari asupra biofilmului?",
+                answer: "Polizaharizii extracelulari, precum glucanul și fructanul:<ul><li>Facilitează adeziunea bacteriilor pe suprafața smalțului</li><li>Creează condiții optime de nutriție și multiplicare a bacteriilor</li></ul>"
+            },
+            {
+                question: "Care este ponderea florei bacteriene în biofilmul bacterian?",
+                answer: "Flora bacteriană specifică reprezintă <span class='highlight-yellow'>70-80%</span> din biofilmul bacterian. 1 mm³ de biofilm conține aproximativ <span class='highlight-yellow'>10⁸ microorganisme</span>."
+            },
+            {
+                question: "De ce biofilmul bacterian este esențial pentru apariția leziunilor carioase?",
+                answer: "Leziunile carioase nu pot apărea fără biofilm bacterian, deoarece acesta produce acizi care induc demineralizarea smalțului și dentinei."
+            },
+            {
+                question: "Ce caracteristici trebuie să aibă un microorganism pentru a fi considerat cariogen?",
+                answer: "Un microorganism cariogen trebuie să:<ul><li>Producă <span class='highlight-yellow'>acizi</span> în cantități mari</li><li>Reziste mediului <span class='highlight-yellow'>acid</span></li><li>Provoace leziuni carioase în cultură pură</li><li>Fie absent de pe dinții fără leziuni carioase</li></ul>"
+            },
+            {
+                question: "Care sunt factorii care influențează patogenitatea biofilmului bacterian?",
+                answer: "Patogenitatea biofilmului depinde de:<ul><li>Concentrarea unui număr mare de <span class='highlight-yellow'>microorganisme acidogene</span></li><li>Conținutul ridicat de glucide și proteine</li><li>Capacitatea de a fermenta hidrați de carbon, inclusiv înlocuitori de zahăr</li><li>Producerea de acizi fără aport alimentar, prin polizaharide bacteriene de rezervă</li><li>Scăderea constantă a pH-ului sub <span class='highlight-yellow'>5,5</span></li></ul>"
+            },
+            {
+                question: "De ce este biofilmul bacterian rezistent la substanțele antimicrobiene?",
+                answer: "Biofilmul rezistent deoarece este <span class='highlight-yellow'>impermeabil</span> pentru substanțele antimicrobiene din salivă (lizozim, peroxidază, lactoferină, IgA) și pentru substanțele care dau alcalinitatea lichidului bucal."
+            },
+, // <-- Virgula care leagă calupul 2 de calupul 3
+            // --- CALUPUL 3 (101 - 117) ---
+            {
+                question: "Cum contribuie Streptococul mutans la menținerea pH-ului scăzut?",
+                answer: "Streptococul mutans:<ul><li>Produce o cantitate mare de <span class='highlight-yellow'>acizi organici</span></li><li>Fermentează hidrați de carbon și produce polizaharide de rezervă (levan, amilopectine)</li><li>Menține pH-ul scăzut sub <span class='highlight-yellow'>5,5</span> pentru perioade lungi</li></ul>"
+            },
+            {
+                question: "Ce factori determină scăderea pH-ului sub 5,5?",
+                answer: "pH-ul scade sub 5,5 din cauza:<ul><li>Clearance-ului redus al hidraților de carbon</li><li>Producției de acizi organici</li><li>Grosimii biofilmului matur</li><li>Concentrației scăzute de <span class='highlight-yellow'>calciu și fosfați</span> în salivă</li></ul>"
+            },
+            {
+                question: "Ce acizi predomină în biofilmul bacterian?",
+                answer: "Acidul lactic reprezintă <span class='highlight-yellow'>50%</span> din acizii produși în biofilm, având cel mai mare grad de ionizare și extrăgând ionii de calciu din smalț."
+            },
+            {
+                question: "Cum se explică inițierea leziunii carioase?",
+                answer: "Leziunea carioasă începe prin:<ul><li><span class='highlight-yellow'>Demineralizarea</span> subsuprafeței smalțului sau cementului de către acizii produși în biofilm</li><li>Dependența de echilibrul fizico-chimic dintre solubilizare, pH, permeabilitate și concentrația ionică din mediul dentar</li></ul>"
+            },
+            {
+                question: "Ce rol are grosimea biofilmului în menținerea pH-ului scăzut?",
+                answer: "Biofilmul matur, mai gros, permite scăderea lentă a pH-ului sub 5,5, fiind <span class='highlight-yellow'>greu de neutralizat</span> de sistemele tampon ale salivei."
+            },
+            {
+                question: "Cum afectează acidul lactic structura smalțului?",
+                answer: "Acidul lactic extrage <span class='highlight-yellow'>ionii de calciu bivalenți</span> din structura smalțului, determinând demineralizarea țesuturilor dure dentare."
+            },
+            {
+                question: "Care este natura procesului carios?",
+                answer: "Procesul carios este un proces <span class='highlight-yellow'>dinamic complex</span>, caracterizat de alternanța între demineralizare și remineralizare, până când demineralizarea devine dominantă, ducând la carie cavitară <span class='highlight-yellow'>ireversibilă</span>."
+            },
+            {
+                question: "Ce se întâmplă cu hidroxiapatita la un pH critic de 5,5?",
+                answer: "La un pH de <span class='highlight-yellow'>5,5</span>, soluția devine nesaturată, iar hidroxiapatita suferă un proces de <span class='highlight-yellow'>demineralizare</span>, dizolvându-se în stratul de subsuprafață al smalțului."
+            },
+            {
+                question: "Cum are loc remineralizarea smalțului?",
+                answer: "Remineralizarea are loc dacă:<ul><li>pH-ul devine <span class='highlight-yellow'>neutru</span></li><li>Sunt suficienți ioni de calciu și fosfați în lichidul oral</li><li>Ionii se precipită sub formă de <span class='highlight-yellow'>fosfați de calciu insolubili</span>, reconstruind cristalele de apatită</li></ul>"
+            },
+            {
+                question: "Ce factori influențează timpul necesar remineralizării?",
+                answer: "Factori care influențează remineralizarea:<ul><li><span class='highlight-yellow'>Vârsta</span> biofilmului bacterian</li><li><span class='highlight-yellow'>Tipul</span> de hidrocarbonate consumate</li><li>Prezența <span class='highlight-yellow'>fluorului</span> în biofilm, salivă sau lichidul bucal</li><li>Aderarea <span class='highlight-yellow'>mucinei</span> la suprafața smalțului</li></ul>"
+            },
+            {
+                question: "Cum devine procesul carios ireversibil?",
+                answer: "Procesul devine <span class='highlight-yellow'>ireversibil</span> când viteza transferului de ioni minerali de la smalț la biofilm este mai mare decât viteza <span class='highlight-yellow'>remineralizării</span>."
+            },
+            {
+                question: "Cum debutează caria dentară?",
+                answer: "Caria dentară debutează prin <span class='highlight-yellow'>repetarea atacurilor acide</span>, întrerupte de faze de <span class='highlight-yellow'>remineralizare</span>, pe o perioadă lungă de timp."
+            },
+            {
+                question: "Ce rol joacă microorganismele în declanșarea cariei dentare?",
+                answer: "Microorganismele <span class='highlight-yellow'>acidogene inițiale</span> (levuri, actinomicete, candida albicans) reduc pH-ul la <span class='highlight-yellow'>5,5</span>, iar germenii puternic acidogeni (<span class='highlight-yellow'>streptococul mutans</span>, lactobacilii) continuă demineralizarea la un pH mai scăzut."
+            },
+            {
+                question: "Care este limita de pH pentru acțiunea lactobacililor?",
+                answer: "<span class='highlight-yellow'>Lactobacilii</span> acționează până la un pH de <span class='highlight-yellow'>3,8</span>, fiind rezistenți la valori ale pH-ului sub <span class='highlight-yellow'>4</span>."
+            },
+            {
+                question: "Cum contribuie alternanța pH-ului la evoluția cariei?",
+                answer: "Alternanța pH-ului permite germenilor <span class='highlight-yellow'>acidogeni</span> să acționeze în etape, reducând pH-ul în mod progresiv și menținându-l sub pH-ul critic pentru demineralizare (<span class='highlight-yellow'>5,5</span>)."
+            },
+            {
+                question: "Ce determină scăderea progresivă a pH-ului în biofilm?",
+                answer: "Scăderea pH-ului este cauzată de:<ul><li>Producția de <span class='highlight-yellow'>acizi organici</span> de către microorganisme</li><li>Prezența <span class='highlight-yellow'>hidraților de carbon</span> fermentabili</li><li>Acțiunea combinată a microorganismelor din biofilm</li></ul>"
+            },
+            {
+                question: "Cum influențează fluorul procesul de remineralizare?",
+                answer: "<span class='highlight-yellow'>Fluorul</span> contribuie la remineralizare prin legarea de <span class='highlight-yellow'>bacterii, calciu și fosfați</span>, favorizând <span class='highlight-yellow'>reconstrucția cristalelor de apatită</span>."
+            }
+        ];
+
+        let currentIndex = 0;
+        const questionEl = document.getElementById('questionText');
+        const answerEl = document.getElementById('answerText');
+        const revealBtn = document.getElementById('revealBtn');
+        const progressEl = document.getElementById('progressText');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+
+        function loadCard(index) {
+            if (!flashcards[index]) return;
+            answerEl.style.display = 'none';
+            revealBtn.style.display = 'block';
+            questionEl.innerHTML = flashcards[index].question;
+            answerEl.innerHTML = flashcards[index].answer;
+            progressEl.innerText = `${index + 1} / ${flashcards.length}`;
+            prevBtn.disabled = index === 0;
+            nextBtn.disabled = index === flashcards.length - 1;
+        }
+
+        function showAnswer() {
+            revealBtn.style.display = 'none';
+            answerEl.style.display = 'block';
+        }
+
+        function nextCard() {
+            if (currentIndex < flashcards.length - 1) {
+                currentIndex++;
+                loadCard(currentIndex);
+            }
+        }
+
+        function prevCard() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                loadCard(currentIndex);
+            }
+        }
+// Funcția de sărit la un anumit card
+        function jumpToCard() {
+            const inputEl = document.getElementById('jumpInput');
+            const targetCard = parseInt(inputEl.value); 
+            
+            if (targetCard >= 1 && targetCard <= flashcards.length) {
+                currentIndex = targetCard - 1; 
+                loadCard(currentIndex);
+                inputEl.value = ''; 
+            } else {
+                alert('Te rog introdu un număr valid între 1 și ' + flashcards.length);
+            }
+        }
+        window.onload = function() {
+            loadCard(currentIndex);
+        };
+    </script>
+</body>
+</html>
